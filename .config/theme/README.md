@@ -45,6 +45,8 @@ files the apps consume are generated/pointed at from `theme` and are gitignored.
 | starship | `starship.toml` keeps `palette = "modus"`; `~/.config/zsh/.zshenv` splices the rendered palette (`~/.cache/theme/starship/palette-<mode>[-ansi].toml`) into a generated `STARSHIP_CONFIG` | new shells |
 | lazygit | `config.yml` holds no colours; `LG_CONFIG_FILE` (set in `.zshenv`) merges in the rendered `colorscheme/current.yml` | new instances |
 | bottom (`btm`) | ANSI colour names in `[styles]` only — it needs no generated file and rides the terminal palette | automatic (terminal) |
+| fzf | rendered `zsh/fzf-colors.zsh` (sourced from `zsh/fzf.zsh`; same roles as the 16-colour TTY palette) | new shells |
+| yazi starship plugin | rendered `yazi/starship.toml` — the plugin cannot include a palette, so the whole file is generated | new yazi instances |
 | fuzzel | rendered `colorscheme/current-theme.ini` (included from `fuzzel.ini`) | new instances |
 | fastfetch | rendered `config.jsonc` (layout/modules kept in `theme/templates/fastfetch.jsonc.tmpl`) | per invocation |
 | fnott | rendered `fnott.ini`; no runtime colour reload → daemon restarted | `theme` quits + respawns fnott |
@@ -67,6 +69,8 @@ Gitignored runtime files (all written by `theme`):
 .config/mako/colors.ini
 .config/swaylock/config
 .config/lazygit/colorscheme/current.yml
+.config/zsh/fzf-colors.zsh
+.config/yazi/starship.toml
 .config/mango-wlonly/confs/colors.conf
 .config/gtk-3.0/settings.ini
 .config/gtk-4.0/settings.ini

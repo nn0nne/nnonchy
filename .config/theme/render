@@ -73,6 +73,8 @@ OUTPUTS = {
     "swaylock.conf.tmpl": "swaylock/config",
     "fnott.ini.tmpl": "fnott/fnott.ini",
     "lazygit.yml.tmpl": "lazygit/colorscheme/current.yml",
+    "fzf-colors.zsh.tmpl": "zsh/fzf-colors.zsh",
+    "yazi-starship.toml.tmpl": "yazi/starship.toml",
     "gtk3-settings.ini.tmpl": "gtk-3.0/settings.ini",
     "gtk4-settings.ini.tmpl": "gtk-4.0/settings.ini",
     "gtk4.css.tmpl": "gtk-4.0/gtk.css",

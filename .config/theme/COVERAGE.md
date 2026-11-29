@@ -10,10 +10,11 @@ file tracks the gaps.
 | kitty, foot | pointer symlink / dual `[colors-light]`+`[colors-dark]` + signal |
 | eza, delta | pointer symlink |
 | nvim | state file + `SIGUSR1`/`FocusGained` |
-| yazi | `[flavor] light`/`dark` |
+| yazi | `[flavor] light`/`dark`; the starship plugin reads a generated `yazi/starship.toml` |
 | starship | generated `STARSHIP_CONFIG` from `.zshenv` |
 | lazygit | `LG_CONFIG_FILE` merge |
 | fuzzel, fastfetch, fnott, mako, swaylock | rendered config |
+| fzf | rendered `zsh/fzf-colors.zsh`, sourced from `zsh/fzf.zsh` |
 | bottom | ANSI names only |
 | mango | generated `confs/colors.conf` (`root_color` = wallpaper) |
 | GTK3 | Adwaita stylesheet recoloured into `~/.themes/Modus-*` |
@@ -25,7 +26,6 @@ file tracks the gaps.
 
 - **bat** — no longer used (`cat` alias only). Palette files removed.
 - **opencode** — replaced by pi, which inherits the terminal palette.
-- **fzf / fzf-tab** — colours stay commented out; they follow the terminal.
 - **console (`TERM=linux`)** — starship gets the ANSI palette, but the vconsole
   colours are kernel-side.
 - **Qt5** — no platformtheme plugin installed (`/usr/lib/qt5/plugins/platformthemes`

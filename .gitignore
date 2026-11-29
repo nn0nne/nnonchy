@@ -12,6 +12,8 @@
 .config/mako/colors.ini
 .config/swaylock/config
 .config/lazygit/colorscheme/current.yml
+.config/zsh/fzf-colors.zsh
+.config/yazi/starship.toml
 .config/mango-wlonly/confs/colors.conf
 .config/gtk-3.0/settings.ini
 .config/gtk-4.0/settings.ini
