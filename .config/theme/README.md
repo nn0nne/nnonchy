@@ -76,20 +76,25 @@ Gitignored runtime files (all written by `theme`):
 ## GTK / Qt
 
 - GTK3: there is no Modus GTK3 theme upstream. Adwaita 3.24 is compiled CSS
-  with 105 literal colours and three named ones, so `@define-color` overrides
+  with ~105 literal colours and three named ones, so `@define-color` overrides
   do nothing. `render` therefore reads Adwaita's stylesheet out of libgtk's
-  GResource and repaints every literal: it keeps each colour's OKLab
-  lightness and takes the hue and chroma of the matching Modus accent (greys
-  stay grey). Contrast relationships survive, the palette becomes Modus, and
-  the result lands in `~/.themes/Modus-{Operandi,Vivendi}/gtk-3.0/gtk.css` —
-  the only place GTK3 looks a theme up by name (and the place `nwg-look`
-  scans, so the theme is selectable there too). Assets are rewritten to the
-  `resource://` URLs they actually live at. Needs PyGObject + GTK3 once, at
-  render time; without it `render` leaves the theme dirs alone.
-- GTK3 surfaces keep their Adwaita lightness, so Vivendi is dark grey rather
-  than Modus's pure black: only hue and chroma are Modus, the layout of light
-  and dark stays Adwaita's. Role-based overrides (window/headerbar/view) are
-  the next step if that is not close enough.
+  GResource and repaints it declaration by declaration, three ways:
+  chromatic literals take the hue and chroma of the Modus accent in their hue
+  family at their own lightness; neutral literals in a background or border
+  declaration are read as a role (window, view, button, menu, hover, active,
+  disabled, border) from their property and selector, and replaced by the
+  Modus surface that role calls for; everything else (text, shadows) keeps its
+  lightness as a neutral grey. The result lands in
+  `~/.themes/Modus-{Operandi,Vivendi}/gtk-3.0/gtk.css` — the only place GTK3
+  looks a theme up by name (and the place `nwg-look` scans, so the theme is
+  selectable there too). Assets are rewritten to the `resource://` URLs they
+  actually live at. Needs PyGObject + GTK3 once, at render time; without it
+  `render` leaves the theme dirs alone.
+- GTK3 needs the roles because Adwaita's hierarchy runs opposite to Modus's:
+  its borders are darker than its window, Modus's are lighter, so a monotone
+  lightness remap cannot produce a black Vivendi. The role tables
+  (`ROLES` in `render`) are therefore read from the selectors; widget states
+  Adwaita paints with a gradient flatten to one Modus surface.
 - GTK4 / libadwaita: ignores the theme name; `color-scheme` picks the variant
   and `gtk-4.0/gtk.css` supplies `window_bg_color`, `accent_bg_color`, ….
 - Qt6 follows GTK because mango sets `QT_QPA_PLATFORMTHEME=gtk3`
@@ -107,19 +112,29 @@ Gitignored runtime files (all written by `theme`):
   (default 3°) and `elevation-low` (default -6°); inside the transition it flips
   at the horizon.
 
-Triggers:
+gammastep itself runs as a systemd user unit,
+`~/.config/systemd/user/gammastep.service` (symlink into `~/dots`), enabled for
+`default.target`. It is what applies the colour temperature — and it is also
+what makes automatic switching instant, because of its hook:
 
 - `~/.config/gammastep/hooks/theme` — gammastep's own `period-changed` hook, so
-  a running gammastep switches the theme at its real boundary.
-- `theme-auto.timer` (systemd user, every 10 min) — fallback for when gammastep
-  is not running (the `SUPER+F1/F2/F3` dim binds kill it / run one-shot `-O`).
+  the theme switches at the real boundary instead of on a polling tick.
+- `theme-auto.timer` (systemd user, every 10 min) — fallback for when the unit is
+  stopped (`SUPER+SHIFT+G`) or gammastep dies.
 
 Both only act while `mode=auto`; a manual toggle survives until `theme auto`.
 
-Known caveat: `SUPER+F1/F2` start gammastep with `-O 6500`, a one-shot fixed
-temperature that ignores the day/night schedule. The theme still follows the
-clock correctly; the screen tint just stops tracking the sun. Fix belongs to the
-dim binds, not here.
+The filter binds stop the unit first instead of only killing the process, and
+`SIGTERM` is a success exit for it, so systemd does not respawn the scheduled
+instance on top of a manual one:
+
+- `SUPER+F1` / `SUPER+F2` — manual `-b 0.5` / `-b 0.7` at `-O 6500` (dimmer, no
+  tint; one-shot, ignores the schedule).
+- `SUPER+F3` — back to the day/night schedule (`systemctl --user start`).
+- `SUPER+SHIFT+G` — filter on/off (`scripts/toggle-gammastep.sh`).
+
+Note `temp-day=5700` in `config.ini` is a mild tint by design; the visible
+change starts around sunset, when the transition runs to `temp-night=3500`.
 
 ## Adding another app
 

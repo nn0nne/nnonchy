@@ -1,0 +1,20 @@
+[Unit]
+Description=Gammastep colour-temperature filter (day/night from ~/.config/gammastep/config.ini)
+Documentation=man:gammastep(1) file:%h/.config/gammastep/config.ini
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+# dbus-update-activation-environment in mango's startup.conf usually exports this;
+# the fallback keeps the unit startable by hand from a tty.
+Environment=WAYLAND_DISPLAY=wayland-0
+ExecStart=/usr/bin/gammastep -c %h/.config/gammastep/config.ini
+Restart=on-failure
+RestartSec=2
+# pkill -x gammastep (the dim binds, the toggle script) is a clean stop, not a crash
+SuccessExitStatus=SIGTERM
+# period-changed hooks live in ~/.config/gammastep/hooks; the `theme` hook fires
+# on every day/night change and is what drives automatic light/dark switching.
+
+[Install]
+WantedBy=default.target

@@ -83,20 +83,89 @@ TOKEN = re.compile(r"\{(color|hex|fg|meta):([A-Za-z0-9_-]+)\}")
 
 # --- GTK3: recolour the installed Adwaita stylesheet --------------------------
 #
-# Adwaita 3.24 is compiled CSS: 105 distinct #rrggbb literals and three named
-# colour references, so @define-color cannot retheme it. Every literal is
-# instead rebuilt in OKLCh — lightness kept, hue and chroma taken from the Modus
-# accent of the same hue family — which preserves Adwaita's contrast structure
-# exactly while the palette becomes Modus. Assets are referenced by relative
-# path, so those URLs are rewritten to the GResource they actually live in.
+# Adwaita 3.24 is compiled CSS: ~105 literals and three named colours, so
+# @define-color cannot retheme it and no Modus GTK3 theme exists upstream.
+# `render` therefore reads Adwaita's own stylesheet out of libgtk-3's GResource
+# and repaints it declaration by declaration, three ways:
+#
+#   * chromatic literals take the hue and chroma of the Modus accent in their
+#     hue family, keeping their OKLab lightness (so #hover shades stay shades);
+#   * neutral literals in a background/border declaration are read as a role —
+#     window, view, button, menu, hover, active, disabled, border — and replaced
+#     by the Modus surface for that role. Adwaita's dark hierarchy runs opposite
+#     to Modus's (its borders are darker than its window), so a monotone
+#     lightness remap cannot produce this; the role has to be read off the
+#     selector and the property;
+#   * everything else (text, shadows) keeps its lightness as a neutral grey.
 
 ADWAITA = "/org/gtk/libgtk/theme/Adwaita/"
 HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
 ASSET_URL = re.compile(r'url\("assets/')
+BLOCK = re.compile(r"(?P<prelude>[^{}]*)\{(?P<body>[^{}]*)\}")
+DECLARATION = re.compile(r"(?P<property>[-a-zA-Z]+)\s*:\s*(?P<value>[^;{}]*)")
+DEFINE = re.compile(r"@define-color\s+(?P<name>[-\w]+)\s+(?P<value>[^;]*);")
+
 NEUTRAL_CHROMA = 0.03  # below this a literal counts as grey, not as an accent
 FAMILIES = ("red", "yellow", "green", "cyan", "blue", "magenta")
 # upper hue bound of each family, in OKLCh degrees (wrapping at 360 -> red)
 HUE_BUCKETS = ((45, "red"), (105, "yellow"), (200, "green"), (240, "cyan"), (290, "blue"), (340, "magenta"))
+
+VIEW_HINTS = (".view", "entry", "textview", "treeview", "iconview", "list", "spinbutton", "column-header", "placessidebar")
+MENU_HINTS = ("menu", "popover", "tooltip", "osd", "infobar")
+BUTTON_HINTS = ("button", "check", "radio", "switch", "slider", "scale", "tab", "arrow", "combobox",
+                "toolbutton", "headerbar", "titlebar", "toolbar", "scrollbar", "sidebar")
+
+# role -> palette key, per appearance. Roles are what a declaration *is*; the
+# palette keys are the Modus surfaces those roles should be painted with.
+ROLES = {
+    "light": {
+        "surface": "bg-dim",
+        "view": "bg-main",
+        "button": "bg-inactive",
+        "menu": "bg-dim",
+        "hover": "bg-active",
+        "active": "bg-active",
+        "disabled": "bg-dim",
+        "border": "border",
+        "border-weak": "border",
+    },
+    "dark": {
+        "surface": "bg-dim",
+        "view": "bg-main",
+        "button": "bg-inactive",
+        "menu": "bg-dim",
+        "hover": "bg-inactive",
+        "active": "bg-active",
+        "disabled": "bg-popup",
+        "border": "border",
+        "border-weak": "bg-active",
+    },
+}
+
+# Adwaita's own @define-color names, for the widgets and apps that read them.
+DEFINE_ROLES = {
+    "theme_bg_color": "surface",
+    "theme_unfocused_bg_color": "surface",
+    "theme_base_color": "view",
+    "theme_unfocused_base_color": "view",
+    "theme_selected_bg_color": "blue",
+    "theme_unfocused_selected_bg_color": "blue",
+    "theme_selected_fg_color": "bg-main",
+    "theme_unfocused_selected_fg_color": "bg-main",
+    "theme_fg_color": "fg-main",
+    "theme_text_color": "fg-main",
+    "theme_unfocused_fg_color": "fg-main",
+    "theme_unfocused_text_color": "fg-main",
+    "insensitive_bg_color": "bg-dim",
+    "insensitive_base_color": "bg-dim",
+    "insensitive_fg_color": "fg-dim",
+    "borders": "border",
+    "unfocused_borders": "bg-active",
+    "warning_color": "yellow",
+    "error_color": "red",
+    "success_color": "green",
+    "link_color": "blue",
+}
 
 
 def _to_linear(byte):
@@ -157,24 +226,96 @@ def hue_family(hue, chroma):
     return "red"
 
 
-def recolor_adwaita(css, palette):
+def role_of(property_name, selector):
+    """Which role a declaration paints, from its property and its selector."""
+    if "border" in property_name:
+        if "disabled" in selector or "backdrop" in selector or "insensitive" in selector:
+            return "border-weak"
+        return "border"
+    if not property_name.startswith("background"):
+        return None
+    if "disabled" in selector or "insensitive" in selector or "backdrop" in selector:
+        return "disabled"
+    if ":hover" in selector:
+        return "hover"
+    if ":active" in selector or ":checked" in selector or ":selected" in selector or ":focus" in selector:
+        return "active"
+    if any(hint in selector for hint in VIEW_HINTS):
+        return "view"
+    if any(hint in selector for hint in MENU_HINTS):
+        return "menu"
+    if any(hint in selector for hint in BUTTON_HINTS):
+        return "button"
+    return "surface"
+
+
+class Painter:
+    """Repaints one literal at a time, memoised per (role, source)."""
+
+    def __init__(self, palette, roles):
+        self.palette = palette
+        self.roles = roles
+        self.bases = {name: hex_to_oklch(palette[name]) for name in FAMILIES}
+        self.painted = {}
+
+    def paint(self, source, property_name=None, selector=""):
+        role = role_of(property_name, selector) if property_name else None
+        key = (role, source)
+        if key in self.painted:
+            return self.painted[key]
+        lightness, chroma, hue = hex_to_oklch(source)
+        family = hue_family(hue, chroma)
+        if family:
+            _, base_chroma, base_hue = self.bases[family]
+            painted = oklch_to_hex(lightness, base_chroma, base_hue)
+        elif role and role in self.roles:
+            painted = self.palette[self.roles[role]]
+        else:
+            painted = oklch_to_hex(lightness, 0.0, 0.0)
+        self.painted[key] = painted
+        return painted
+
+    def value(self, value, property_name, selector):
+        return HEX.sub(lambda match: self.paint(match.group(0), property_name, selector), value)
+
+    def body(self, body, selector):
+        parts = []
+        for declaration in body.split(";"):
+            match = DECLARATION.fullmatch(declaration.strip())
+            if match:
+                parts.append(
+                    f"{match.group('property')}: "
+                    f"{self.value(match.group('value'), match.group('property'), selector)}"
+                )
+            elif declaration.strip():
+                parts.append(declaration.strip())
+        return "; ".join(parts) + (";" if parts and parts[-1] else "")
+
+    def prelude(self, prelude, selector):
+        def define(match):
+            key = DEFINE_ROLES.get(match.group("name"))
+            if key is None:
+                return match.group(0)
+            return f"@define-color {match.group('name')} {self.palette[key]};"
+
+        return DEFINE.sub(define, prelude) if "@define-color" in prelude else prelude
+
+
+def recolor_adwaita(css, palette, appearance):
     """Return the Adwaita stylesheet repainted with the given Modus palette."""
-    bases = {name: hex_to_oklch(palette[name]) for name in FAMILIES}
-    painted = {}
-
-    def repaint(match):
-        source = match.group(0)
-        if source not in painted:
-            lightness, chroma, hue = hex_to_oklch(source)
-            name = hue_family(hue, chroma)
-            if name is None:
-                painted[source] = oklch_to_hex(lightness, 0.0, 0.0)
-            else:
-                _, base_chroma, base_hue = bases[name]
-                painted[source] = oklch_to_hex(lightness, base_chroma, base_hue)
-        return painted[source]
-
-    return ASSET_URL.sub(f'url("resource://{ADWAITA}assets/', HEX.sub(repaint, css))
+    painter = Painter(palette, ROLES.get(appearance) or {})
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out = []
+    end = 0
+    for match in BLOCK.finditer(css):
+        out.append(css[end:match.start("prelude")])
+        prelude = match.group("prelude")
+        selector = " ".join(prelude.split())
+        out.append(painter.prelude(prelude, selector))
+        out.append("{" + painter.body(match.group("body"), selector) + "}")
+        end = match.end()
+    out.append(css[end:])
+    return ASSET_URL.sub(f'url("resource://{ADWAITA}assets/', "".join(out))
 
 
 def adwaita_stylesheet(variant):
@@ -195,13 +336,13 @@ def gtk3_theme(meta, palette):
         " * Generated by ~/.config/theme/render: do not edit.\n"
         " *\n"
         " * There is no Modus GTK3 theme upstream and Adwaita hardcodes its\n"
-        " * colours, so this is Adwaita's own stylesheet repainted: each literal\n"
-        " * keeps its OKLab lightness and takes the hue and chroma of the Modus\n"
-        " * accent it belongs to (greys stay grey). Assets keep pointing into\n"
-        " * libgtk's GResource.\n"
+        " * colours, so this is Adwaita's own stylesheet repainted: accents take\n"
+        " * the Modus hue and chroma at their own lightness, surfaces take the\n"
+        " * Modus surface their role calls for, text keeps its lightness as a\n"
+        " * neutral grey. Assets keep pointing into libgtk's GResource.\n"
         " */\n\n"
     )
-    return header + recolor_adwaita(adwaita_stylesheet(meta["gtk3-variant"]), palette)
+    return header + recolor_adwaita(adwaita_stylesheet(meta["gtk3-variant"]), palette, meta["appearance"])
 
 
 def load_palette(name):

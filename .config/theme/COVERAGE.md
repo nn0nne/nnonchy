@@ -39,13 +39,14 @@ file tracks the gaps.
   never runs here. If it is installed later, `theme` already reloads it.
 - **fnott** — no colour reload in 1.8.0, so `theme` quits and respawns it; any
   notification on screen at that moment disappears.
-- **GTK3 fidelity** — Adwaita's shapes and Adwaita's *lightness layout* with
-  Modus hue and chroma: a literal keeps its OKLab lightness, so Vivendi is dark
-  grey (#353535) instead of Modus's pure black. That is deliberate — Adwaita's
-  surface hierarchy is inverted against Modus's (its borders are darker than
-  the window, Modus's are lighter), and a monotone lightness remap cannot flip
-  it. Role-based overrides per selector (window / headerbar / view) are the way
-  to go further; a Modus GTK3 port does not exist upstream.
+- **GTK3 fidelity** — Adwaita's shapes with Modus surfaces, accents and text.
+  Surfaces come from role tables (`ROLES` in `render`) keyed on the property and
+  the selector, because Adwaita's hierarchy is inverted against Modus's (its
+  borders are darker than its window, Modus's are lighter) and a monotone
+  lightness remap cannot produce a black Vivendi. Rough edges: gradient
+  backgrounds flatten to one surface, and selectors whose role the table does not
+  recognise fall back to the lightness-preserving grey. A Modus GTK3 port does
+  not exist upstream.
 - **GTK3 needs PyGObject at render time** — `render` reads Adwaita's stylesheet
   from libgtk-3's GResource. Without `gi` it leaves `~/.themes/Modus-*` alone,
   so GTK3 falls back to plain Adwaita with the right light/dark variant.
