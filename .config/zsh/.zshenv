@@ -51,9 +51,13 @@ if [ -f "$_starship_palette" ]; then
         [ "$_starship_src" -nt "$_starship_out" ] ||
         [ "$_starship_palette" -nt "$_starship_out" ]; then
         mkdir -p "$(dirname "$_starship_out")"
+        # Build under a private temp name: several terminals starting at once
+        # would otherwise interleave the truncate and the append below.
+        _starship_tmp="$_starship_out.$$"
         awk '/^\[palettes\./{exit} {print}' "$_starship_src" |
-            sed 's/^palette = .*/palette = "modus"/' >"$_starship_out"
-        cat "$_starship_palette" >>"$_starship_out"
+            sed 's/^palette = .*/palette = "modus"/' >"$_starship_tmp"
+        cat "$_starship_palette" >>"$_starship_tmp"
+        mv -f "$_starship_tmp" "$_starship_out"
     fi
     export STARSHIP_CONFIG="$_starship_out"
 else
