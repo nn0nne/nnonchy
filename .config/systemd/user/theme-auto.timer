@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic Modus light/dark check (fallback while gammastep is not running)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=10min
+AccuracySec=30s
+Unit=theme-auto.service
+
+[Install]
+WantedBy=timers.target

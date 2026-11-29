@@ -1,0 +1,7 @@
+[Unit]
+Description=Re-evaluate Modus light/dark against gammastep's day/night schedule
+Documentation=file:%h/.config/theme/README.md
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/theme/theme tick --quiet
