@@ -56,6 +56,8 @@ files the apps consume are generated/pointed at from `theme` and are gitignored.
 | mango | colours moved out of `confs/appearance.conf` into the rendered `confs/colors.conf` (sourced from `config.conf`); `root_color` doubles as the wallpaper | `auto_reload_config=1`, plus `mmsg dispatch reload_config` |
 | GTK 3 | Adwaita's own stylesheet **recoloured** at render time into `~/.themes/Modus-{Operandi,Vivendi}/gtk-3.0/gtk.css` (no Modus GTK3 port exists upstream, and Adwaita hardcodes its colours, so `@define-color` cannot retheme it) | new instances; `gsettings` switches `gtk-theme` and the icon theme (`Tela-circle-black-light` / `-dark`) |
 | GTK 4 / libadwaita | ignores the theme name; `gtk-4.0/gtk.css` redefines the named colours libadwaita consumes, `color-scheme` picks the variant | new instances |
+| Qt 5 + 6 | one `QPalette` scheme rendered twice — `qt5ct/colors/modus.conf` and `qt6ct/colors/modus.conf` — with both tools told to use it | new instances |
+| Virtual console | `/etc/vtrgb` in `setvtrgb`'s hex format, plus the unit that applies it at boot (`vconsole-apply`) | `sudo ~/.config/theme/vconsole-apply` |
 
 Gitignored runtime files (all written by `theme`):
 
@@ -77,6 +79,11 @@ Gitignored runtime files (all written by `theme`):
 .config/gtk-3.0/settings.ini
 .config/gtk-4.0/settings.ini
 .config/gtk-4.0/gtk.css
+.config/qt6ct/colors/modus.conf
+.config/qt6ct/qt6ct.conf
+.config/qt5ct/colors/modus.conf
+.config/qt5ct/qt5ct.conf
+.config/theme/vtrgb
 ```
 
 ## GTK / Qt
@@ -103,9 +110,30 @@ Gitignored runtime files (all written by `theme`):
   Adwaita paints with a gradient flatten to one Modus surface.
 - GTK4 / libadwaita: ignores the theme name; `color-scheme` picks the variant
   and `gtk-4.0/gtk.css` supplies `window_bg_color`, `accent_bg_color`, ….
-- Qt6 follows GTK because mango sets `QT_QPA_PLATFORMTHEME=gtk3`
-  (`confs/env.conf`). `qt6ct` is therefore inert and left alone; Qt5 has no
-  platformtheme plugin installed and stays unstyled.
+- Qt 5 / Qt 6: these take a `QPalette` from a platformtheme plugin, not from a
+  stylesheet, so the colours are a scheme file with three fixed 22-slot arrays
+  (`WindowText Button Light Midlight Dark Mid Text BrightText ButtonText Base
+  Window Shadow Highlight HighlightedText Link LinkVisited AlternateBase NoRole
+  ToolTipBase ToolTipText PlaceholderText Accent`). `templates/qt-scheme.conf.tmpl`
+  fills them with Modus roles: `Base` is `bg-main`, `Window` `bg-dim`, `Button`
+  `bg-inactive`, `Highlight` the accent with `bg-main` as highlighted text.
+  `qt5ct` and `qt6ct` parse the same syntax, so one render writes both copies.
+- The trick that lets one environment variable serve both: libqt6ct's plugin
+  registers the keys `qt5ct` *and* `qt6ct`, so `QT_QPA_PLATFORMTHEME=qt5ct`
+  (`confs/env.conf`) loads `libqt5ct.so` into Qt5 apps and `libqt6ct.so` into Qt6
+  apps. Setting it to `qt6ct` instead would leave Qt5 unstyled. Previously this
+  pointed at `gtk3`, which meant Qt6 only got a best-effort GTK-ish palette.
+- `qt6ct`/`qt5ct` configs are generated too, because the scheme path and the icon
+  theme change with the mode; edit the templates, not the files. Qt apps need a
+  restart (`QT_QPA_PLATFORMTHEME` and the palette are read at startup).
+- Virtual console: systemd here (262) has no `COLOR_*` support in
+  `vconsole.conf` — the `COLOR_0…15` lines sitting in it are inert, which is why
+  the VT still had the old colours. `render` writes `theme/vtrgb` in
+  `setvtrgb`'s hex format (16 lines of `#RRGGBB`, ANSI order) from the **Vivendi**
+  palette only, since a console cannot be repainted per mode.
+  `theme/vconsole-apply` installs it as `/etc/vtrgb` together with
+  `theme/vtrgb.service` (root, so it re-execs itself under `sudo`) and enables
+  the unit.
 
 ## Time-based switching = gammastep
 

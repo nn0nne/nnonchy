@@ -1,0 +1,14 @@
+#!/bin/sh
+# Install the generated VT palette.  Needs root, so it re-execs itself:
+#     ~/.config/theme/vconsole-apply
+# Re-run it after editing the theme; the palette itself is static (Vivendi),
+# because a virtual console cannot be repainted per mode.
+set -eu
+[ "$(id -u)" = 0 ] || exec sudo -- "$0" "$@"
+
+theme_dir=$(dirname "$(readlink -f "$0")")
+install -m 644 "$theme_dir/vtrgb" /etc/vtrgb
+install -m 644 "$theme_dir/vtrgb.service" /etc/systemd/system/vtrgb.service
+systemctl enable --quiet vtrgb.service
+systemctl start vtrgb.service
+echo "VT palette installed: /etc/vtrgb, vtrgb.service enabled"

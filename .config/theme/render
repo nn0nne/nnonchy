@@ -81,6 +81,9 @@ OUTPUTS = {
     "gtk3-settings.ini.tmpl": "gtk-3.0/settings.ini",
     "gtk4-settings.ini.tmpl": "gtk-4.0/settings.ini",
     "gtk4.css.tmpl": "gtk-4.0/gtk.css",
+    "qt-scheme.conf.tmpl": "qt6ct/colors/modus.conf",
+    "qt6ct.conf.tmpl": "qt6ct/qt6ct.conf",
+    "qt5ct.conf.tmpl": "qt5ct/qt5ct.conf",
 }
 
 TOKEN = re.compile(r"\{(color|hex|fg|meta):([A-Za-z0-9_-]+)\}")
@@ -410,6 +413,28 @@ def main(argv):
     for template, out in OUTPUTS.items():
         text = render_text((TMPL_DIR / template).read_text(), palette, meta)
         written.append(write(CONFIG / out, text))
+
+    # qt5ct and qt6ct use the same scheme syntax, so one render feeds both
+    written.append(
+        write(
+            CONFIG / "qt5ct/colors/modus.conf",
+            (CONFIG / "qt6ct/colors/modus.conf").read_text(),
+        )
+    )
+
+    # the console palette is Vivendi in both modes: setvtrgb only takes effect on
+    # a fresh virtual console, and a live one cannot be repainted anyway
+    dark_meta = {"appearance": "dark"} | THEMES["dark"]
+    written.append(
+        write(
+            CONFIG / "theme/vtrgb",
+            render_text(
+                (TMPL_DIR / "vtrgb.tmpl").read_text(),
+                load_palette(dark_meta["theme"]),
+                dark_meta,
+            ),
+        )
+    )
 
     # starship palettes and the two GTK3 theme directories are per-appearance
     # artefacts: both appearances are written on every run, and only the pointer

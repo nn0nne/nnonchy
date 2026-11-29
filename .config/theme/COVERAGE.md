@@ -21,18 +21,23 @@ file tracks the gaps.
 | GTK3 | Adwaita stylesheet recoloured into `~/.themes/Modus-*` |
 | GTK4 / libadwaita | `@define-color` overrides + `color-scheme` |
 | icons | `Tela-circle-black-light` / `-dark` |
-| Qt6 | follows GTK through `QT_QPA_PLATFORMTHEME=gtk3` |
+| Qt 5 + Qt 6 | palette scheme rendered for `qt5ct` and `qt6ct` (one env var loads both plugins) |
+| virtual console | rendered `theme/vtrgb` → `/etc/vtrgb` via `vconsole-apply` |
 
 ## Deliberately not covered
 
 - **bat** — no longer used (`cat` alias only). Palette files removed.
 - **opencode** — replaced by pi, which inherits the terminal palette.
-- **console (`TERM=linux`)** — starship gets the ANSI palette, but the vconsole
-  colours are kernel-side.
-- **Qt5** — no platformtheme plugin installed (`/usr/lib/qt5/plugins/platformthemes`
-  is absent), so Qt5 apps stay unstyled regardless of theme.
-- **Qt6 via qt6ct** — unused by choice; `qt6ct.conf` still points at the old
-  rose-pine scheme but never loads.
+- **console text itself** — starship and the other TUIs get the ANSI palette, but
+  the vconsole font/glyphs are kernel-side; only the 16 colours are ours.
+- **Qt5 needs `qt5ct` installed** — the package is not installed here
+  (`pacman -S qt5ct`), so `libqt5ct.so` is missing and Qt5 apps (VLC) still get
+  Fusion's default palette. The config and scheme are already in place; the
+  install is the only missing piece. Qt6 needs nothing extra: `libqt6ct.so`
+  answers to the `qt5ct` key too.
+- **Qt internal palettes that ignore the platform theme** — apps that ship their
+  own stylesheet (OBS, Qt Creator) keep their own colours; OBS is covered
+  separately through its theme variables.
 
 ## Known rough edges
 
