@@ -48,6 +48,7 @@ files the apps consume are generated/pointed at from `theme` and are gitignored.
 | fzf | rendered `zsh/fzf-colors.zsh` (sourced from `zsh/fzf.zsh`; same roles as the 16-colour TTY palette) | new shells |
 | yazi starship plugin | rendered `yazi/starship.toml` — the plugin cannot include a palette, so the whole file is generated | new yazi instances |
 | fuzzel | rendered `colorscheme/current-theme.ini` (included from `fuzzel.ini`) | new instances |
+| OBS Studio | rendered `obs-studio/themes/modus.ovt` (variables only, extends OBS's Yami) — selected once in OBS Settings → Appearance | OBS restart (`Theme=com.obsproject.Yami.Modus` in `user.ini`) |
 | fastfetch | rendered `config.jsonc` (layout/modules kept in `theme/templates/fastfetch.jsonc.tmpl`) | per invocation |
 | fnott | rendered `fnott.ini`; no runtime colour reload → daemon restarted | `theme` quits + respawns fnott |
 | mako | `config` includes the rendered `colors.ini` (absolute path, mako needs one) | `makoctl reload` (not installed yet) |
@@ -71,6 +72,7 @@ Gitignored runtime files (all written by `theme`):
 .config/lazygit/colorscheme/current.yml
 .config/zsh/fzf-colors.zsh
 .config/yazi/starship.toml
+.config/obs-studio/themes/modus.ovt
 .config/mango-wlonly/confs/colors.conf
 .config/gtk-3.0/settings.ini
 .config/gtk-4.0/settings.ini

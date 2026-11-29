@@ -15,6 +15,7 @@ file tracks the gaps.
 | lazygit | `LG_CONFIG_FILE` merge |
 | fuzzel, fastfetch, fnott, mako, swaylock | rendered config |
 | fzf | rendered `zsh/fzf-colors.zsh`, sourced from `zsh/fzf.zsh` |
+| OBS Studio | rendered `themes/modus.ovt` (theme variables only, extends Yami) |
 | bottom | ANSI names only |
 | mango | generated `confs/colors.conf` (`root_color` = wallpaper) |
 | GTK3 | Adwaita stylesheet recoloured into `~/.themes/Modus-*` |
