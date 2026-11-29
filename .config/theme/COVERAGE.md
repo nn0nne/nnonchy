@@ -1,0 +1,62 @@
+# Theme coverage — what follows Modus, what does not
+
+Status after the phase-2 pass. Mechanisms are documented in `README.md`; this
+file tracks the gaps.
+
+## Covered
+
+| App | How |
+|---|---|
+| kitty, foot | pointer symlink / dual `[colors-light]`+`[colors-dark]` + signal |
+| eza, delta | pointer symlink |
+| nvim | state file + `SIGUSR1`/`FocusGained` |
+| yazi | `[flavor] light`/`dark` |
+| starship | generated `STARSHIP_CONFIG` from `.zshenv` |
+| lazygit | `LG_CONFIG_FILE` merge |
+| fuzzel, fastfetch, fnott, mako, swaylock | rendered config |
+| bottom | ANSI names only |
+| mango | generated `confs/colors.conf` (`root_color` = wallpaper) |
+| GTK3 / GTK4 / libadwaita | Adwaita + `@define-color` overrides + `color-scheme` |
+| icons | `Tela-circle-black-light` / `-dark` |
+| Qt6 | follows GTK through `QT_QPA_PLATFORMTHEME=gtk3` |
+
+## Deliberately not covered
+
+- **bat** — no longer used (`cat` alias only). Palette files removed.
+- **opencode** — replaced by pi, which inherits the terminal palette.
+- **fzf / fzf-tab** — colours stay commented out; they follow the terminal.
+- **console (`TERM=linux`)** — starship gets the ANSI palette, but the vconsole
+  colours are kernel-side.
+- **Qt5** — no platformtheme plugin installed (`/usr/lib/qt5/plugins/platformthemes`
+  is absent), so Qt5 apps stay unstyled regardless of theme.
+- **Qt6 via qt6ct** — unused by choice; `qt6ct.conf` still points at the old
+  rose-pine scheme but never loads.
+
+## Known rough edges
+
+- **mako** — config is themed but the daemon is not installed, so `makoctl reload`
+  never runs here. If it is installed later, `theme` already reloads it.
+- **fnott** — no colour reload in 1.8.0, so `theme` quits and respawns it; any
+  notification on screen at that moment disappears.
+- **GTK3 fidelity** — Adwaita's own shapes with Modus colours. Widgets that
+  hardcode greys in `_drawing.css` keep them (scrollbars, some borders).
+  A full GTK3 port does not exist upstream, so this is the intended stop point.
+- **swaylock** — flat Modus background, no image. Add `image=` to the template if
+  the wallpaper should show through.
+- **mango bars** — bar/tab decoration geometry stayed in `appearance.conf`, only
+  the colours moved. If a decoration colour is added there it will drift from
+  `confs/colors.conf`.
+- **eza `tty/` theme** — still rose-pine derived (16-colour console variant);
+  converting it gains little since it is only loaded under `TERM=linux`.
+- **OBS** — `obs-studio/themes/RosePineMono.ovt` is still rose-pine. A `.ovt` is
+  a plain INI, so it can be hand-ported if wanted; not done.
+- **bottom** — themed through ANSI names, so it can only use the terminal's 16
+  colours (no Modus accent tints in its graphs unless the app grows a palette).
+
+## Ideas parked
+
+- Papirus icon theme instead of Tela (needs `pacman -S papirus-icon-theme`);
+  per-mode Tela already switches automatically.
+- Wallpaper images per mode — currently skipped: mango paints `root_color`.
+- GTK accent via `~/.config/gtk-3.0` accent define (modus-operandi = blue,
+  vivendi = blue-cooler) so libadwaita's accent buttons follow too.
