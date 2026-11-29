@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# theme — switch Modus Operandi (light) / Modus Vivendi (dark) across
-# kitty, foot, eza, delta and nvim. yazi follows the terminal by itself.
-#
+# theme — switch Modus Operandi (light) / Modus Vivendi (dark) across kitty,
+# foot, eza, delta, nvim, fuzzel, fastfetch, fnott, mako, swaylock, lazygit,
+# starship, bottom, mango and GTK 3/4 (Adwaita overrides). yazi follows the
+# terminal background by itself, and bottom/lazygit read the terminal palette.
 #   theme light|dark   force a theme, sticky (mode=manual)
 #   theme toggle       flip current theme, sticky (mode=manual)
 #   theme auto         go back to following gammastep's day/night period
@@ -135,6 +136,27 @@ apply() {
   ln -sfn "$eza_src" "$EZA_PTR"
   ln -sfn "$delta_src" "$DELTA_PTR"
 
+  # Everything without an include/pointer mechanism is written out by
+  # theme/render from theme/palettes + theme/templates: fuzzel, fastfetch,
+  # mango, swaylock, fnott, lazygit and the GTK 3/4 overrides.
+  if [ "$state" = light ]; then
+    gtk_theme=Adwaita
+    gtk_scheme=default
+    icon_theme=Tela-circle-black-light
+  else
+    gtk_theme=Adwaita-dark
+    gtk_scheme=prefer-dark
+    icon_theme=Tela-circle-black-dark
+  fi
+
+  "$CONFIG/theme/render" "$state" >/dev/null || say "theme: render failed"
+
+  if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme" 2>/dev/null
+    gsettings set org.gnome.desktop.interface color-scheme "$gtk_scheme" 2>/dev/null
+    gsettings set org.gnome.desktop.interface icon-theme "$icon_theme" 2>/dev/null
+  fi
+
   # foot carries both palettes in colorscheme/modus.ini and switches on
   # SIGUSR1/SIGUSR2; this pointer only picks the start side for new instances.
   rm -f "$FOOT_PTR"
@@ -149,6 +171,20 @@ apply() {
     pkill -USR1 -x foot 2>/dev/null
   fi
   pkill -USR1 -x nvim 2>/dev/null
+
+  # fnott has no runtime colour reload, so it is restarted; mako reloads.
+  if command -v fnottctl >/dev/null 2>&1 && pgrep -x fnott >/dev/null 2>&1; then
+    fnottctl quit >/dev/null 2>&1
+    sleep 0.2
+    nohup setsid fnott >/dev/null 2>&1 &
+  fi
+  command -v makoctl >/dev/null 2>&1 && makoctl reload >/dev/null 2>&1
+
+  # mango re-reads confs/colors.conf on its own (auto_reload_config), this only
+  # nudges it when a session is actually running.
+  if command -v mmsg >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    mmsg dispatch reload_config >/dev/null 2>&1
+  fi
   return 0
 }
 

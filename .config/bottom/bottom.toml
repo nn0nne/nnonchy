@@ -315,3 +315,45 @@
 #  [[row.child]]
 #    type="proc"
 #    default=true
+
+# --- Modus -------------------------------------------------------------------
+# bottom has no theme-file/include mechanism, but every style key accepts ANSI
+# colour names, and kitty/foot carry the Modus palettes — so these names already
+# follow the light/dark switch with no generated file behind them.
+[styles.cpu]
+all_entry_color = "cyan"
+avg_entry_color = "magenta"
+cpu_core_colors = ["blue", "cyan", "green", "yellow", "magenta", "red", "light blue", "light cyan"]
+
+[styles.memory]
+ram_color = "cyan"
+cache_color = "blue"
+swap_color = "yellow"
+arc_color = "blue"
+
+[styles.network]
+rx_color = "cyan"
+tx_color = "magenta"
+rx_total_color = "blue"
+tx_total_color = "yellow"
+
+[styles.battery]
+high_battery_color = "green"
+medium_battery_color = "yellow"
+low_battery_color = "red"
+
+[styles.tables]
+headers = { color = "light blue", bold = true }
+
+[styles.graphs]
+graph_color = "dark gray"
+legend_text = { color = "gray" }
+
+[styles.widgets]
+border_color = "dark gray"
+selected_border_color = "light blue"
+widget_title = { color = "gray" }
+text = { color = "gray" }
+selected_text = { color = "black", bg_color = "light blue" }
+disabled_text = { color = "dark gray" }
+thread_text = { color = "green" }

@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""render — write Modus-themed configs for the apps that cannot switch at
+runtime (or that have no include/pointer mechanism).
+
+    render light|dark [--print <template>]
+
+Tokens understood inside theme/templates/*.tmpl:
+
+    {color:KEY}   #rrggbb
+    {hex:KEY}     rrggbb            (mango wants 0x…, swaylock wants bare hex)
+    {fg:KEY}      38;2;r;g;b        (fastfetch colours)
+    {meta:theme}  modus-operandi | modus-vivendi
+    {meta:title}  Modus Operandi | Modus Vivendi
+    {meta:appearance}  light | dark
+
+Palette source: theme/palettes/modus-{operandi,vivendi}.json (CC0, from
+protesilaos/modus-themes via dive/modus-themes-ports). Values can be
+indirections ("accent-0": "blue-cooler"), so they are resolved recursively.
+"""
+
+import json
+import os
+import pathlib
+import re
+import sys
+
+CONFIG = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")))
+CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")))
+THEME_DIR = CONFIG / "theme"
+TMPL_DIR = THEME_DIR / "templates"
+
+THEMES = {
+    "light": ("modus-operandi", "Modus Operandi"),
+    "dark": ("modus-vivendi", "Modus Vivendi"),
+}
+
+# template -> output path; "{mode}" is substituted, relative paths are $XDG_CONFIG_HOME
+OUTPUTS = {
+    "fuzzel.ini.tmpl": "fuzzel/colorscheme/current-theme.ini",
+    "fastfetch.jsonc.tmpl": "fastfetch/config.jsonc",
+    "mango-colors.conf.tmpl": "mango/confs/colors.conf",
+    "mako-colors.ini.tmpl": "mako/colors.ini",
+    "swaylock.conf.tmpl": "swaylock/config",
+    "fnott.ini.tmpl": "fnott/fnott.ini",
+    "lazygit.yml.tmpl": "lazygit/colorscheme/current.yml",
+    "gtk3.css.tmpl": "gtk-3.0/gtk.css",
+    "gtk4.css.tmpl": "gtk-4.0/gtk.css",
+}
+
+TOKEN = re.compile(r"\{(color|hex|fg|meta):([A-Za-z0-9_-]+)\}")
+
+
+def load_palette(name):
+    raw = json.loads((THEME_DIR / "palettes" / f"{name}.json").read_text())["palette"]
+
+    def resolve(key, seen=()):
+        if key in seen:
+            raise SystemExit(f"render: cyclic palette key: {key}")
+        value = raw.get(key)
+        if value is None:
+            raise SystemExit(f"render: unknown palette key: {key}")
+        if value.startswith("#"):
+            return value
+        if value in raw:  # indirection such as "accent-0": "blue-cooler"
+            return resolve(value, seen + (key,))
+        return value  # e.g. "unspecified": a token asking for it must not use it
+
+    return {key: resolve(key) for key in raw}
+
+
+def render_text(template, palette, theme, title, appearance):
+    def replace(match):
+        kind, key = match.groups()
+        if kind == "meta":
+            return {"theme": theme, "title": title, "appearance": appearance}[key]
+        value = palette[key]
+        if not value.startswith("#"):
+            raise SystemExit(f"render: template asked for non-colour key {key} ({value})")
+        rgb = value.lstrip("#")
+        if kind == "hex":
+            return rgb
+        if kind == "color":
+            return "#" + rgb
+        return "38;2;%d;%d;%d" % (int(rgb[0:2], 16), int(rgb[2:4], 16), int(rgb[4:6], 16))
+
+    return TOKEN.sub(replace, template)
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path
+
+
+def main(argv):
+    if not argv or argv[0] in {"-h", "--help"}:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    mode = argv[0]
+    if mode not in THEMES:
+        raise SystemExit(f"render: unknown mode: {mode} (light|dark)")
+    theme, title = THEMES[mode]
+    palette = load_palette(theme)
+
+    if len(argv) > 2 and argv[1] == "--print":
+        sys.stdout.write(render_text((TMPL_DIR / argv[2]).read_text(), palette, theme, title, mode))
+        return 0
+
+    written = []
+    for template, out in OUTPUTS.items():
+        text = render_text((TMPL_DIR / template).read_text(), palette, theme, title, mode)
+        written.append(write(CONFIG / out, text))
+
+    # starship: the palettes stay in the cache and ~/.config/zsh/.zshenv splices
+    # the one for the current appearance into a generated STARSHIP_CONFIG. Both
+    # appearances are written on every run so switching never comes up empty.
+    starship = CACHE / "theme" / "starship"
+    for other, (other_theme, other_title) in THEMES.items():
+        other_palette = load_palette(other_theme)
+        for suffix, template in (
+            ("", "starship-palette.toml.tmpl"),
+            ("-ansi", "starship-palette-ansi.toml.tmpl"),
+        ):
+            written.append(
+                write(
+                    starship / f"palette-{other}{suffix}.toml",
+                    render_text(
+                        (TMPL_DIR / template).read_text(), other_palette, other_theme, other_title, other
+                    ),
+                )
+            )
+
+    for path in written:
+        print(path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

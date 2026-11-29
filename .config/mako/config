@@ -1,25 +1,23 @@
+include=/home/nnonne/.config/mako/colors.ini
+
 max-history=50
 sort=-time
 default-timeout=7000
 ignore-timeout=0
 
 font=monospace 10
-background-color=#1E1E2EFF
-text-color=#CDD6F4FF
 border-size=2
-border-color=#89B4FAFF
 border-radius=8
 width=350
 height=120
 margin=10,10,10,10
 padding=12
-progress-color=over #F38BA8FF
 
 icons=0
 max-icon-size=64
 icon-location=left
 icon-border-radius=4
-icon-path=~/.local/share/icons:/usr/share/icons/Papirus:/usr/share/icons/hicolor
+icon-path=~/.local/share/icons:/usr/share/icons/hicolor
 
 markup=1
 actions=1
@@ -46,15 +44,13 @@ on-touch=dismiss
 on-notify=none
 
 # === Criteria: Urgency ===
+# Colours come from colors.ini (included above).
 [urgency=low]
-border-color=#A6ADC8FF
 default-timeout=4000
 
 [urgency=normal]
-border-color=#89B4FAFF
 
 [urgency=critical]
-border-color=#F38BA8FF
 border-size=3
 default-timeout=0
 

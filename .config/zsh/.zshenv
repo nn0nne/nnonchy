@@ -25,35 +25,48 @@ fi
 export GPG_TTY=$(tty)
 
 # STARSHIP
-# The Rosé Pine Moon palette is expressed as 24-bit truecolor hexes, which GUI
-# terminals render but the Linux console (TERM=linux, 16 colours) ignores.
-# For the console, derive a variant config whose palette references ANSI colour
-# names instead, so it renders through the vconsole palette. Generated from the
-# main config so everything except the palette stays a single source.
+# One config stays the source (~/.config/starship.toml); only the palette is
+# swapped per appearance. The hex palettes are rendered by ~/.config/theme/render
+# into the cache, and the console (TERM=linux, 16 colours) needs ANSI names
+# instead of truecolor. Both cases rebuild a small per-mode file that starship
+# is pointed at, so switching themes needs no edit to starship.toml.
+_starship_mode=$(cat "$XDG_STATE_HOME/theme/current" 2>/dev/null)
+case $_starship_mode in
+light | dark) ;;
+*) _starship_mode=dark ;;
+esac
 case "${TERM:-}" in
 linux*)
-    _starship_src="$XDG_CONFIG_HOME/starship.toml"
-    _starship_tty="$XDG_CACHE_HOME/starship/starship.tty.toml"
-    if [ ! -f "$_starship_tty" ] || [ "$_starship_src" -nt "$_starship_tty" ]; then
-        mkdir -p "$(dirname "$_starship_tty")"
-        awk '/^\[palettes\.rose-pine-moon\]/{exit} {print}' "$_starship_src" > "$_starship_tty"
-        cat >> "$_starship_tty" <<'STARSHIP_TTY_PALETTE'
-[palettes.rose-pine-moon]
-love = 'red'
-gold = 'yellow'
-rose = 'cyan'
-pine = 'blue'
-foam = 'green'
-iris = 'purple'
-STARSHIP_TTY_PALETTE
-    fi
-    export STARSHIP_CONFIG="$_starship_tty"
-    unset _starship_src _starship_tty
+    _starship_palette="$XDG_CACHE_HOME/theme/starship/palette-$_starship_mode-ansi.toml"
+    _starship_out="$XDG_CACHE_HOME/starship/starship.$_starship_mode.tty.toml"
     ;;
 *)
-    export STARSHIP_CONFIG="$XDG_CONFIG_HOME/starship.toml"
+    _starship_palette="$XDG_CACHE_HOME/theme/starship/palette-$_starship_mode.toml"
+    _starship_out="$XDG_CACHE_HOME/starship/starship.$_starship_mode.toml"
     ;;
 esac
+_starship_src="$XDG_CONFIG_HOME/starship.toml"
+if [ -f "$_starship_palette" ]; then
+    if [ ! -f "$_starship_out" ] ||
+        [ "$_starship_src" -nt "$_starship_out" ] ||
+        [ "$_starship_palette" -nt "$_starship_out" ]; then
+        mkdir -p "$(dirname "$_starship_out")"
+        awk '/^\[palettes\./{exit} {print}' "$_starship_src" |
+            sed 's/^palette = .*/palette = "modus"/' >"$_starship_out"
+        cat "$_starship_palette" >>"$_starship_out"
+    fi
+    export STARSHIP_CONFIG="$_starship_out"
+else
+    export STARSHIP_CONFIG="$_starship_src"
+fi
+unset _starship_mode _starship_palette _starship_src _starship_out
+
+# LAZYGIT
+# config.yml plus the Modus theme rendered by ~/.config/theme/theme; later files
+# in LG_CONFIG_FILE win, so the theme only has to state what it changes.
+if [ -f "$XDG_CONFIG_HOME/lazygit/colorscheme/current.yml" ]; then
+    export LG_CONFIG_FILE="$XDG_CONFIG_HOME/lazygit/config.yml,$XDG_CONFIG_HOME/lazygit/colorscheme/current.yml"
+fi
 
 # Personal binaries/scripts
 export PATH="$HOME/.local/bin:$PATH"

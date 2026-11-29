@@ -1,6 +1,17 @@
-# Runtime theme pointers — rewritten by ~/.config/theme/theme on every switch.
-# They are state, not config, so they stay out of the repo.
+# Runtime theme pointers/renders — rewritten by ~/.config/theme/theme (via
+# theme/render) on every switch. They are state, not config, so they stay out of
+# the repo; the palette + templates that produce them are tracked in
+# .config/theme/{palettes,templates}.
 .config/kitty/colorscheme/current-theme.conf
 .config/foot/colorscheme/current-theme.ini
 .config/eza/theme.yml
 .config/delta/theme.gitconfig
+.config/fuzzel/colorscheme/current-theme.ini
+.config/fastfetch/config.jsonc
+.config/fnott/fnott.ini
+.config/mako/colors.ini
+.config/swaylock/config
+.config/lazygit/colorscheme/current.yml
+.config/mango-wlonly/confs/colors.conf
+.config/gtk-3.0/gtk.css
+.config/gtk-4.0/gtk.css

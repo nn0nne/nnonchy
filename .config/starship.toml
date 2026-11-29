@@ -59,7 +59,7 @@ scan_timeout = 5000
 # Don't print a new line at the start of the prompt
 add_newline = true
 
-palette = "rose-pine-moon"
+palette = "modus"
 
 [profiles]
 transient="""
@@ -306,12 +306,3 @@ format = '\[[$indicator]($style)\]'
 [sudo]
 symbol = " "
 format = '\[[as $symbol]($style)\]'
-
-[palettes.rose-pine-moon]
-love = '#eb6f92'
-gold = '#f6c177'
-rose = '#ea9a97'
-pine = '#3e8fb0'
-foam = '#9ccfd8'
-iris = '#c4a7e7'
-
