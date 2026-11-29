@@ -1,17 +1,6 @@
 import os
+
 import kitty.boss as boss_module
-
-_theme_real_path = None
-
-def _get_theme_path():
-    global _theme_real_path
-    if _theme_real_path is None:
-        config_path = os.path.expanduser("~/.config/kitty/colorscheme/current-theme.conf")
-        if os.path.exists(config_path):
-            _theme_real_path = os.path.realpath(config_path)
-        else:
-            _theme_real_path = ""
-    return _theme_real_path
 
 def _check_active(data, tab):
     # 1. Direct key lookups in data dictionary
@@ -101,27 +90,18 @@ def draw_title(data):
     layout_display = f"{layout_short}({num_windows})" if layout.lower() == "stack" else layout_short
 
     # 5. Theme Palette
-    real_path = _get_theme_path()
-    is_light = "gruvbox" in real_path.lower()
-
-    if is_light:
-        bg_style = fmt.bg._f9f5d7
-        c_session = fmt.fg.color15
-        c_sep = fmt.fg.color7
-        c_bell = fmt.fg.color1
-        c_prog = fmt.fg.color9
-        c_title = fmt.fg.color4 if is_active else fmt.fg.color15
-        c_layout = fmt.fg.color13
-    else:
-        # zenwritten_dark theme colors
-        bg_style = fmt.bg._000000
-        c_session = fmt.fg.color7      # Clean white/light gray (#BBBBBB)
-        c_sep = fmt.fg.color8          # Dark muted gray (#3D3839)
-        c_bell = fmt.fg.color1
-        c_prog = fmt.fg.color3
-        c_title = fmt.fg.color7 if is_active else fmt.fg.color15  # Bright active, muted inactive
-        c_layout = fmt.fg.color7 if is_active else fmt.fg.color8
-
+    # Every colour comes from the live kitty palette, so the bar follows
+    # whatever colorscheme/current-theme.conf points at and needs no
+    # light/dark branch of its own: the palette already is Modus Vivendi or
+    # Operandi. Roles are ANSI slots because those are the only names kitty
+    # gives the tab bar script.
+    bg_style = fmt.bg.default
+    c_session = fmt.fg.color6  # cyan
+    c_sep = fmt.fg.color8  # muted grey
+    c_bell = fmt.fg.color1  # red
+    c_prog = fmt.fg.color3  # yellow
+    c_title = fmt.fg.default if is_active else fmt.fg.color8
+    c_layout = fmt.fg.color4 if is_active else fmt.fg.color8  # blue
     parts = []
 
     # 6. Session shown only once on the first tab

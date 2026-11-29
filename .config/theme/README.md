@@ -36,7 +36,7 @@ files the apps consume are generated/pointed at from `theme` and are gitignored.
 
 | App | Mechanism | Live reload |
 |---|---|---|
-| kitty | `colorscheme/current-theme.conf` symlink → `modus_operandi.conf` / `modus_vivendi.conf` | `SIGUSR1 kitty` reloads config |
+| kitty | `colorscheme/current-theme.conf` symlink → `modus_operandi.conf` / `modus_vivendi.conf`; the custom tab bar (`tab_bar.py`) takes every colour from the live palette, so it follows the switch too | `SIGUSR1 kitty` reloads config |
 | foot | both palettes sit in `colorscheme/modus.ini` (`[colors-light]` + `[colors-dark]`); `current-theme.ini` only sets `initial-color-theme` for new instances | `SIGUSR2` = light, `SIGUSR1` = dark (also for `foot --server` clients) |
 | eza | `theme.yml` symlink → `modus_operandi.yml` / `modus_vivendi.yml` | read per invocation |
 | delta | `theme.gitconfig` symlink → `modus-light.gitconfig` / `modus-dark.gitconfig` (wrapper: `dark=` + include of the untouched upstream palette) | read per invocation |
