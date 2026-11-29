@@ -10,5 +10,8 @@ theme_dir=$(dirname "$(readlink -f "$0")")
 install -m 644 "$theme_dir/vtrgb" /etc/vtrgb
 install -m 644 "$theme_dir/vtrgb.service" /etc/systemd/system/vtrgb.service
 systemctl enable --quiet vtrgb.service
-systemctl start vtrgb.service
+if ! systemctl start vtrgb.service; then
+    journalctl -u vtrgb.service -n 5 --no-pager
+    exit 1
+fi
 echo "VT palette installed: /etc/vtrgb, vtrgb.service enabled"

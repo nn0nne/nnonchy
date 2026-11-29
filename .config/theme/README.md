@@ -129,8 +129,9 @@ Gitignored runtime files (all written by `theme`):
 - Virtual console: systemd here (262) has no `COLOR_*` support in
   `vconsole.conf` — the `COLOR_0…15` lines sitting in it are inert, which is why
   the VT still had the old colours. `render` writes `theme/vtrgb` in
-  `setvtrgb`'s hex format (16 lines of `#RRGGBB`, ANSI order) from the **Vivendi**
-  palette only, since a console cannot be repainted per mode.
+  `setvtrgb`'s hex format (16 lines of `#RRGGBB`, ANSI order, and no comment
+  lines — `setvtrgb` parses the file strictly and rejects anything else) from the
+  **Vivendi** palette only, since a console cannot be repainted per mode.
   `theme/vconsole-apply` installs it as `/etc/vtrgb` together with
   `theme/vtrgb.service` (root, so it re-execs itself under `sudo`) and enables
   the unit.
