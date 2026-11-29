@@ -1,0 +1,103 @@
+# Modus Vivendi (dark) — Yazi flavour
+# Hand-ported from modus-themes.nvim extras to the yazi v26 schema
+# ([mgr]/[tabs]/[cmp]/[pick] instead of the removed [manager]/[completion]/[select]).
+# App background is intentionally unset so the terminal background shows through.
+
+[mgr]
+cwd             = { fg = "#00d3d0", italic = true }
+hovered         = { bg = "#2f3849" }
+preview_hovered = { bg = "#2f3849" }
+
+find_keyword  = { fg = "#ffffff", bg = "#7030af", bold = true }
+find_position = { fg = "#79a8ff", bg = "#1e1e1e", bold = true }
+symlink_target = { italic = true }
+
+marker_copied   = { fg = "#70b900", bg = "#70b900" }
+marker_cut      = { fg = "#ff5f59", bg = "#ff5f59" }
+marker_marked   = { fg = "#feacd0", bg = "#feacd0" }
+marker_selected = { fg = "#2fafff", bg = "#2fafff" }
+
+count_copied   = { fg = "#000000", bg = "#70b900" }
+count_cut      = { fg = "#000000", bg = "#ff6b55" }
+count_selected = { fg = "#000000", bg = "#79a8ff" }
+
+border_symbol = "│"
+border_style  = { fg = "#C4C4C4" }
+
+[tabs]
+active   = { fg = "#000000", bg = "#2fafff" }
+inactive = { fg = "#989898", bg = "#000000" }
+
+[mode]
+normal_main = { fg = "#000000", bg = "#2fafff", bold = true }
+select_main = { fg = "#000000", bg = "#f78fe7", bold = true }
+unset_main  = { fg = "#000000", bg = "#db7b5f", bold = true }
+
+[status]
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+
+perm_type  = { fg = "#2fafff" }
+perm_read  = { fg = "#d0bc00" }
+perm_write = { fg = "#ff5f59" }
+perm_exec  = { fg = "#44bc44" }
+
+progress_label  = { fg = "#989898", bold = true }
+progress_normal = { fg = "#000000" }
+progress_error  = { fg = "#ff5f59" }
+
+[which]
+cols            = 3
+mask            = { bg = "#0f0f0f" }
+cand            = { fg = "#00d3d0" }
+rest            = { fg = "#2fafff" }
+desc            = { fg = "#feacd0" }
+separator       = "  "
+separator_style = { fg = "#989898" }
+
+[notify]
+title_info  = { fg = "#00bcff" }
+title_warn  = { fg = "#d0bc00" }
+title_error = { fg = "#ff5f59" }
+
+[pick]
+border   = { fg = "#C4C4C4" }
+active   = { fg = "#ffffff", bg = "#646464" }
+inactive = { fg = "#ffffff" }
+
+[input]
+border   = { fg = "#00bcff" }
+title    = {}
+value    = { fg = "#f78fe7" }
+selected = { bg = "#646464" }
+
+[cmp]
+border   = { fg = "#00bcff" }
+active   = { fg = "#ffffff", bg = "#646464" }
+inactive = { fg = "#ffffff" }
+
+[tasks]
+border  = { fg = "#C4C4C4" }
+title   = {}
+hovered = { fg = "#ffffff", bg = "#646464" }
+
+[help]
+on      = { fg = "#44bc44" }
+run     = { fg = "#feacd0" }
+hovered = { bg = "#646464" }
+footer  = { fg = "#ffffff", bg = "#0f0f0f" }
+
+[filetype]
+rules = [
+	{ mime = "image/*", fg = "#00d3d0" },
+	{ mime = "{audio,video}/*", fg = "#fec43f" },
+	{ mime = "application/*zip", fg = "#feacd0" },
+	{ mime = "application/x-{tar,bzip*,7z-compressed,xz,rar}", fg = "#feacd0" },
+	{ mime = "application/{pdf,doc,rtf,vnd.*}", fg = "#00d3d0" },
+
+	{ url = "*", is = "orphan", fg = "#000000", bg = "#ff5f59" },
+	{ url = "*", is = "exec", fg = "#44bc44" },
+	{ url = "*.rs", fg = "#db7b5f" },
+
+	{ url = "*/", fg = "#2fafff" },
+]

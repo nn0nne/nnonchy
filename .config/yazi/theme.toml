@@ -1,5 +1,8 @@
 [flavor]
-dark = "rose-pine-moon"
+# Auto-switched by yazi from the terminal's reported background (kitty/foot
+# both answer OSC 11), so no external theme switching is needed here.
+light = "modus-operandi"
+dark = "modus-vivendi"
 
 [icon]
 files = [
