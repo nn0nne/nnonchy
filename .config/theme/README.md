@@ -51,7 +51,8 @@ files the apps consume are generated/pointed at from `theme` and are gitignored.
 | mako | `config` includes the rendered `colors.ini` (absolute path, mako needs one) | `makoctl reload` (not installed yet) |
 | swaylock | rendered `config` (no image: flat Modus background) | next lock |
 | mango | colours moved out of `confs/appearance.conf` into the rendered `confs/colors.conf` (sourced from `config.conf`); `root_color` doubles as the wallpaper | `auto_reload_config=1`, plus `mmsg dispatch reload_config` |
-| GTK 3 / GTK 4 | Adwaita stays the theme; `gtk-3.0/gtk.css`, `gtk-4.0/gtk.css` redefine the named colours Adwaita/libadwaita consume | new instances; `gsettings` switches `gtk-theme` (Adwaita ↔ Adwaita-dark), `color-scheme` and the icon theme (`Tela-circle-black-light` / `-dark`) |
+| GTK 3 | Adwaita's own stylesheet **recoloured** at render time into `~/.themes/Modus-{Operandi,Vivendi}/gtk-3.0/gtk.css` (no Modus GTK3 port exists upstream, and Adwaita hardcodes its colours, so `@define-color` cannot retheme it) | new instances; `gsettings` switches `gtk-theme` and the icon theme (`Tela-circle-black-light` / `-dark`) |
+| GTK 4 / libadwaita | ignores the theme name; `gtk-4.0/gtk.css` redefines the named colours libadwaita consumes, `color-scheme` picks the variant | new instances |
 
 Gitignored runtime files (all written by `theme`):
 
@@ -67,16 +68,28 @@ Gitignored runtime files (all written by `theme`):
 .config/swaylock/config
 .config/lazygit/colorscheme/current.yml
 .config/mango-wlonly/confs/colors.conf
-.config/gtk-3.0/gtk.css
+.config/gtk-3.0/settings.ini
+.config/gtk-4.0/settings.ini
 .config/gtk-4.0/gtk.css
 ```
 
 ## GTK / Qt
 
-- GTK3: `gtk-theme-name` is no longer set in `settings.ini`; `gsettings` drives
-  Adwaita ↔ Adwaita-dark, and `gtk.css` overrides the `@define-color` names
-  Adwaita's own stylesheet uses, so widgets keep their shape and only the
-  palette changes.
+- GTK3: there is no Modus GTK3 theme upstream. Adwaita 3.24 is compiled CSS
+  with 105 literal colours and three named ones, so `@define-color` overrides
+  do nothing. `render` therefore reads Adwaita's stylesheet out of libgtk's
+  GResource and repaints every literal: it keeps each colour's OKLab
+  lightness and takes the hue and chroma of the matching Modus accent (greys
+  stay grey). Contrast relationships survive, the palette becomes Modus, and
+  the result lands in `~/.themes/Modus-{Operandi,Vivendi}/gtk-3.0/gtk.css` —
+  the only place GTK3 looks a theme up by name (and the place `nwg-look`
+  scans, so the theme is selectable there too). Assets are rewritten to the
+  `resource://` URLs they actually live at. Needs PyGObject + GTK3 once, at
+  render time; without it `render` leaves the theme dirs alone.
+- GTK3 surfaces keep their Adwaita lightness, so Vivendi is dark grey rather
+  than Modus's pure black: only hue and chroma are Modus, the layout of light
+  and dark stays Adwaita's. Role-based overrides (window/headerbar/view) are
+  the next step if that is not close enough.
 - GTK4 / libadwaita: ignores the theme name; `color-scheme` picks the variant
   and `gtk-4.0/gtk.css` supplies `window_bg_color`, `accent_bg_color`, ….
 - Qt6 follows GTK because mango sets `QT_QPA_PLATFORMTHEME=gtk3`

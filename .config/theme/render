@@ -9,32 +9,62 @@ Tokens understood inside theme/templates/*.tmpl:
     {color:KEY}   #rrggbb
     {hex:KEY}     rrggbb            (mango wants 0x…, swaylock wants bare hex)
     {fg:KEY}      38;2;r;g;b        (fastfetch colours)
-    {meta:theme}  modus-operandi | modus-vivendi
-    {meta:title}  Modus Operandi | Modus Vivendi
+    {meta:theme}       modus-operandi | modus-vivendi
+    {meta:title}       Modus Operandi | Modus Vivendi
     {meta:appearance}  light | dark
+    {meta:gtk3-theme}  Modus-Operandi | Modus-Vivendi
+    {meta:gtk3-variant}  "" | -dark      (Adwaita stylesheet suffix)
+    {meta:icon-theme}  Tela-circle-black-light | -dark
 
 Palette source: theme/palettes/modus-{operandi,vivendi}.json (CC0, from
 protesilaos/modus-themes via dive/modus-themes-ports). Values can be
 indirections ("accent-0": "blue-cooler"), so they are resolved recursively.
+
+GTK has no include mechanism and its two built-in stylesheets are compiled with
+literal colours, so a Modus GTK3 theme cannot be assembled from @define-color
+overrides (Adwaita 3.24 references named colours only three times). render
+therefore reads the installed Adwaita stylesheet out of libgtk's GResource and
+recolours it: every literal keeps its OKLab lightness but takes the hue and
+chroma of the matching Modus accent, so contrast relationships survive while the
+palette becomes Modus. The result is written to $HOME/.themes/<gtk3-theme>/,
+which is the only place GTK3 looks a theme up by name. Needs PyGObject + GTK3
+once, at render time only.
 """
 
 import json
+import math
 import os
 import pathlib
 import re
 import sys
-
 CONFIG = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")))
 CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")))
+HOME_THEMES = pathlib.Path.home() / ".themes"
 THEME_DIR = CONFIG / "theme"
 TMPL_DIR = THEME_DIR / "templates"
 
+# Each appearance carries the palette it renders from plus the names it has to
+# hand to GTK: a theme *directory* is the only way a GTK3 stylesheet can be
+# selected by name, and GTK3 has no include mechanism, so the two theme dirs in
+# $XDG_DATA_HOME/themes are generated rather than tracked.
 THEMES = {
-    "light": ("modus-operandi", "Modus Operandi"),
-    "dark": ("modus-vivendi", "Modus Vivendi"),
+    "light": {
+        "theme": "modus-operandi",
+        "title": "Modus Operandi",
+        "gtk3-theme": "Modus-Operandi",
+        "gtk3-variant": "",
+        "icon-theme": "Tela-circle-black-light",
+    },
+    "dark": {
+        "theme": "modus-vivendi",
+        "title": "Modus Vivendi",
+        "gtk3-theme": "Modus-Vivendi",
+        "gtk3-variant": "-dark",
+        "icon-theme": "Tela-circle-black-dark",
+    },
 }
 
-# template -> output path; "{mode}" is substituted, relative paths are $XDG_CONFIG_HOME
+# template -> output path, relative to $XDG_CONFIG_HOME
 OUTPUTS = {
     "fuzzel.ini.tmpl": "fuzzel/colorscheme/current-theme.ini",
     "fastfetch.jsonc.tmpl": "fastfetch/config.jsonc",
@@ -43,11 +73,135 @@ OUTPUTS = {
     "swaylock.conf.tmpl": "swaylock/config",
     "fnott.ini.tmpl": "fnott/fnott.ini",
     "lazygit.yml.tmpl": "lazygit/colorscheme/current.yml",
-    "gtk3.css.tmpl": "gtk-3.0/gtk.css",
+    "gtk3-settings.ini.tmpl": "gtk-3.0/settings.ini",
+    "gtk4-settings.ini.tmpl": "gtk-4.0/settings.ini",
     "gtk4.css.tmpl": "gtk-4.0/gtk.css",
 }
 
 TOKEN = re.compile(r"\{(color|hex|fg|meta):([A-Za-z0-9_-]+)\}")
+
+
+# --- GTK3: recolour the installed Adwaita stylesheet --------------------------
+#
+# Adwaita 3.24 is compiled CSS: 105 distinct #rrggbb literals and three named
+# colour references, so @define-color cannot retheme it. Every literal is
+# instead rebuilt in OKLCh — lightness kept, hue and chroma taken from the Modus
+# accent of the same hue family — which preserves Adwaita's contrast structure
+# exactly while the palette becomes Modus. Assets are referenced by relative
+# path, so those URLs are rewritten to the GResource they actually live in.
+
+ADWAITA = "/org/gtk/libgtk/theme/Adwaita/"
+HEX = re.compile(r"#[0-9a-fA-F]{6}\b")
+ASSET_URL = re.compile(r'url\("assets/')
+NEUTRAL_CHROMA = 0.03  # below this a literal counts as grey, not as an accent
+FAMILIES = ("red", "yellow", "green", "cyan", "blue", "magenta")
+# upper hue bound of each family, in OKLCh degrees (wrapping at 360 -> red)
+HUE_BUCKETS = ((45, "red"), (105, "yellow"), (200, "green"), (240, "cyan"), (290, "blue"), (340, "magenta"))
+
+
+def _to_linear(byte):
+    value = byte / 255.0
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _to_srgb(value):
+    value = min(max(value, 0.0), 1.0)
+    return value * 12.92 if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+
+
+def hex_to_oklch(value):
+    """'#rrggbb' -> (lightness, chroma, hue) in OKLCh."""
+    red, green, blue = (_to_linear(int(value[i:i + 2], 16)) for i in (1, 3, 5))
+    long_ = 0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue
+    medium = 0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue
+    short = 0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue
+    long_, medium, short = (math.copysign(abs(v) ** (1 / 3), v) for v in (long_, medium, short))
+    lightness = 0.2104542553 * long_ + 0.7936177850 * medium - 0.0040720468 * short
+    a = 1.9779984951 * long_ - 2.4285922050 * medium + 0.4505937099 * short
+    b = 0.0259040371 * long_ + 0.7827717662 * medium - 0.8086757660 * short
+    return lightness, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+
+def oklch_to_hex(lightness, chroma, hue):
+    """OKLCh -> '#rrggbb', reducing chroma until the colour is inside sRGB.
+
+    Lightness is clamped rather than chroma, so a very light or very dark source
+    colour comes back as a pale or near-black version of the wanted hue instead
+    of drifting in lightness.
+    """
+    lightness = min(max(lightness, 0.03), 0.99)
+    while True:
+        radians = math.radians(hue)
+        a, b = chroma * math.cos(radians), chroma * math.sin(radians)
+        long_ = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+        medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+        short = (lightness - 0.0894841775 * a - 1.2914855480 * b) ** 3
+        red = 4.0767416621 * long_ - 3.3077115913 * medium + 0.2309699292 * short
+        green = -1.2684380046 * long_ + 2.6097574011 * medium - 0.3413193965 * short
+        blue = -0.0041960863 * long_ - 0.7034186147 * medium + 1.7076147010 * short
+        if -0.0005 <= min(red, green, blue) and max(red, green, blue) <= 1.0005:
+            break
+        if chroma < 0.0005:
+            red = green = blue = lightness ** 3
+            break
+        chroma *= 0.9
+    return "#" + "".join(f"{round(_to_srgb(channel) * 255):02x}" for channel in (red, green, blue))
+
+
+def hue_family(hue, chroma):
+    if chroma < NEUTRAL_CHROMA:
+        return None
+    for upper, name in HUE_BUCKETS:
+        if hue < upper:
+            return name
+    return "red"
+
+
+def recolor_adwaita(css, palette):
+    """Return the Adwaita stylesheet repainted with the given Modus palette."""
+    bases = {name: hex_to_oklch(palette[name]) for name in FAMILIES}
+    painted = {}
+
+    def repaint(match):
+        source = match.group(0)
+        if source not in painted:
+            lightness, chroma, hue = hex_to_oklch(source)
+            name = hue_family(hue, chroma)
+            if name is None:
+                painted[source] = oklch_to_hex(lightness, 0.0, 0.0)
+            else:
+                _, base_chroma, base_hue = bases[name]
+                painted[source] = oklch_to_hex(lightness, base_chroma, base_hue)
+        return painted[source]
+
+    return ASSET_URL.sub(f'url("resource://{ADWAITA}assets/', HEX.sub(repaint, css))
+
+
+def adwaita_stylesheet(variant):
+    """Read gtk-contained[variant].css out of libgtk-3's GResource."""
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gio, Gtk
+
+    Gtk.init_check([])  # registers libgtk-3's resources; no display needed
+    data = Gio.resources_lookup_data(f"{ADWAITA}gtk-contained{variant}.css", 0)
+    return data.get_data().decode("utf-8")
+
+
+def gtk3_theme(meta, palette):
+    header = (
+        f"/* {meta['title']} — GTK3 theme.\n"
+        " * Generated by ~/.config/theme/render: do not edit.\n"
+        " *\n"
+        " * There is no Modus GTK3 theme upstream and Adwaita hardcodes its\n"
+        " * colours, so this is Adwaita's own stylesheet repainted: each literal\n"
+        " * keeps its OKLab lightness and takes the hue and chroma of the Modus\n"
+        " * accent it belongs to (greys stay grey). Assets keep pointing into\n"
+        " * libgtk's GResource.\n"
+        " */\n\n"
+    )
+    return header + recolor_adwaita(adwaita_stylesheet(meta["gtk3-variant"]), palette)
 
 
 def load_palette(name):
@@ -68,11 +222,11 @@ def load_palette(name):
     return {key: resolve(key) for key in raw}
 
 
-def render_text(template, palette, theme, title, appearance):
+def render_text(template, palette, meta):
     def replace(match):
         kind, key = match.groups()
         if kind == "meta":
-            return {"theme": theme, "title": title, "appearance": appearance}[key]
+            return meta[key]
         value = palette[key]
         if not value.startswith("#"):
             raise SystemExit(f"render: template asked for non-colour key {key} ({value})")
@@ -99,24 +253,27 @@ def main(argv):
     mode = argv[0]
     if mode not in THEMES:
         raise SystemExit(f"render: unknown mode: {mode} (light|dark)")
-    theme, title = THEMES[mode]
-    palette = load_palette(theme)
+    meta = {"appearance": mode} | THEMES[mode]
+    palette = load_palette(meta["theme"])
 
     if len(argv) > 2 and argv[1] == "--print":
-        sys.stdout.write(render_text((TMPL_DIR / argv[2]).read_text(), palette, theme, title, mode))
+        sys.stdout.write(render_text((TMPL_DIR / argv[2]).read_text(), palette, meta))
         return 0
 
     written = []
     for template, out in OUTPUTS.items():
-        text = render_text((TMPL_DIR / template).read_text(), palette, theme, title, mode)
+        text = render_text((TMPL_DIR / template).read_text(), palette, meta)
         written.append(write(CONFIG / out, text))
 
-    # starship: the palettes stay in the cache and ~/.config/zsh/.zshenv splices
-    # the one for the current appearance into a generated STARSHIP_CONFIG. Both
-    # appearances are written on every run so switching never comes up empty.
+    # starship palettes and the two GTK3 theme directories are per-appearance
+    # artefacts: both appearances are written on every run, and only the pointer
+    # (STARSHIP_CONFIG, gtk-theme-name) decides which one is live. GTK3 cannot
+    # include a stylesheet, and a theme dir is the only thing it selects by name,
+    # so the dirs are generated instead of tracked.
     starship = CACHE / "theme" / "starship"
-    for other, (other_theme, other_title) in THEMES.items():
-        other_palette = load_palette(other_theme)
+    for other in THEMES:
+        other_meta = {"appearance": other} | THEMES[other]
+        other_palette = load_palette(other_meta["theme"])
         for suffix, template in (
             ("", "starship-palette.toml.tmpl"),
             ("-ansi", "starship-palette-ansi.toml.tmpl"),
@@ -124,11 +281,15 @@ def main(argv):
             written.append(
                 write(
                     starship / f"palette-{other}{suffix}.toml",
-                    render_text(
-                        (TMPL_DIR / template).read_text(), other_palette, other_theme, other_title, other
-                    ),
+                    render_text((TMPL_DIR / template).read_text(), other_palette, other_meta),
                 )
             )
+        written.append(
+            write(
+                HOME_THEMES / other_meta["gtk3-theme"] / "gtk-3.0" / "gtk.css",
+                gtk3_theme(other_meta, other_palette),
+            )
+        )
 
     for path in written:
         print(path)

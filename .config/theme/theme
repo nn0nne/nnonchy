@@ -138,13 +138,14 @@ apply() {
 
   # Everything without an include/pointer mechanism is written out by
   # theme/render from theme/palettes + theme/templates: fuzzel, fastfetch,
-  # mango, swaylock, fnott, lazygit and the GTK 3/4 overrides.
+  # mango, swaylock, fnott, lazygit, GTK settings and the two GTK3 theme
+  # directories in $XDG_DATA_HOME/themes.
   if [ "$state" = light ]; then
-    gtk_theme=Adwaita
+    gtk_theme=Modus-Operandi
     gtk_scheme=default
     icon_theme=Tela-circle-black-light
   else
-    gtk_theme=Adwaita-dark
+    gtk_theme=Modus-Vivendi
     gtk_scheme=prefer-dark
     icon_theme=Tela-circle-black-dark
   fi

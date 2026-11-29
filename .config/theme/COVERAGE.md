@@ -16,7 +16,8 @@ file tracks the gaps.
 | fuzzel, fastfetch, fnott, mako, swaylock | rendered config |
 | bottom | ANSI names only |
 | mango | generated `confs/colors.conf` (`root_color` = wallpaper) |
-| GTK3 / GTK4 / libadwaita | Adwaita + `@define-color` overrides + `color-scheme` |
+| GTK3 | Adwaita stylesheet recoloured into `~/.themes/Modus-*` |
+| GTK4 / libadwaita | `@define-color` overrides + `color-scheme` |
 | icons | `Tela-circle-black-light` / `-dark` |
 | Qt6 | follows GTK through `QT_QPA_PLATFORMTHEME=gtk3` |
 
@@ -38,9 +39,19 @@ file tracks the gaps.
   never runs here. If it is installed later, `theme` already reloads it.
 - **fnott** — no colour reload in 1.8.0, so `theme` quits and respawns it; any
   notification on screen at that moment disappears.
-- **GTK3 fidelity** — Adwaita's own shapes with Modus colours. Widgets that
-  hardcode greys in `_drawing.css` keep them (scrollbars, some borders).
-  A full GTK3 port does not exist upstream, so this is the intended stop point.
+- **GTK3 fidelity** — Adwaita's shapes and Adwaita's *lightness layout* with
+  Modus hue and chroma: a literal keeps its OKLab lightness, so Vivendi is dark
+  grey (#353535) instead of Modus's pure black. That is deliberate — Adwaita's
+  surface hierarchy is inverted against Modus's (its borders are darker than
+  the window, Modus's are lighter), and a monotone lightness remap cannot flip
+  it. Role-based overrides per selector (window / headerbar / view) are the way
+  to go further; a Modus GTK3 port does not exist upstream.
+- **GTK3 needs PyGObject at render time** — `render` reads Adwaita's stylesheet
+  from libgtk-3's GResource. Without `gi` it leaves `~/.themes/Modus-*` alone,
+  so GTK3 falls back to plain Adwaita with the right light/dark variant.
+- **nwg-look writes `gtk-{3,4}.0/settings.ini`** — both are generated files
+  now, so a theme or font picked in nwg-look lasts until the next `theme`
+  switch. Put lasting preferences in `theme/templates/gtk{3,4}-settings.ini.tmpl`.
 - **swaylock** — flat Modus background, no image. Add `image=` to the template if
   the wallpaper should show through.
 - **mango bars** — bar/tab decoration geometry stayed in `appearance.conf`, only
