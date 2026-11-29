@@ -246,6 +246,11 @@ case $cmd in
   status)
     printf 'current : %s\nmode    : %s\nperiod  : %s\nstate   : %s\n' \
       "${cur:-unset}" "$mode" "$(period_now)" "$STATE_DIR"
+    # the VT palette is a root-owned copy, so it cannot follow a switch: say so
+    # when the render and /etc/vtrgb have drifted apart
+    if [ -r /etc/vtrgb ] && ! cmp -s "$CONFIG/theme/vtrgb" /etc/vtrgb; then
+      printf 'vconsole: /etc/vtrgb is stale (run ~/.config/theme/vconsole-apply)\n'
+    fi
     ;;
   *)
     printf 'usage: theme <light|dark|toggle|auto|tick|sync|status> [--notify] [--quiet]\n' >&2

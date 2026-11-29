@@ -134,7 +134,8 @@ Gitignored runtime files (all written by `theme`):
   **Vivendi** palette only, since a console cannot be repainted per mode.
   `theme/vconsole-apply` installs it as `/etc/vtrgb` together with
   `theme/vtrgb.service` (root, so it re-execs itself under `sudo`) and enables
-  the unit.
+  the unit. It is a copy, so it does not follow a later render — `theme status`
+  says when `/etc/vtrgb` has drifted.
 
 ## Time-based switching = gammastep
 
