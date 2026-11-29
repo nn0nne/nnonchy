@@ -1,0 +1,7 @@
+; Modus Vivendi wrapper for delta: the dark flag lives here so the upstream
+; modus_vivendi.gitconfig can stay byte-identical to the plugin's extras.
+; Consumed via ~/.config/delta/theme.gitconfig (symlink, flipped by `theme`).
+[delta]
+    dark = true
+[include]
+    path = ~/.config/delta/modus_vivendi.gitconfig

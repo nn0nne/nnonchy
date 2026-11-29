@@ -1,0 +1,29 @@
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[user]
+	name = nnonne
+  email = 79387612+nn0nne@users.noreply.github.com
+; email = ananda.widigdo17@gmail.com
+[core]
+	editor = nvim
+  pager = delta
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[interactive]
+    diffFilter = delta --color-only
+[merge]
+    conflictStyle = zdiff3
+# Delta: colours come from ~/.config/delta/theme.gitconfig, a symlink flipped by
+# ~/.config/theme/theme (modus-light.gitconfig / modus-dark.gitconfig).
+[delta]
+    navigate = true
+[include]
+    path = ~/.config/delta/theme.gitconfig
+[credential "azrepos:org/idkmsi"]
+	azureAuthority = https://login.microsoftonline.com/dacebf9d-7a0b-409a-853c-f446af2ac8a4

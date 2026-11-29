@@ -1,0 +1,7 @@
+; Modus Operandi wrapper for delta: the light flag lives here so the upstream
+; modus_operandi.gitconfig can stay byte-identical to the plugin's extras.
+; Consumed via ~/.config/delta/theme.gitconfig (symlink, flipped by `theme`).
+[delta]
+    dark = false
+[include]
+    path = ~/.config/delta/modus_operandi.gitconfig
