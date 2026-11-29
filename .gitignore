@@ -1,1 +1,6 @@
-
+# Runtime theme pointers — rewritten by ~/.config/theme/theme on every switch.
+# They are state, not config, so they stay out of the repo.
+.config/kitty/colorscheme/current-theme.conf
+.config/foot/colorscheme/current-theme.ini
+.config/eza/theme.yml
+.config/delta/theme.gitconfig

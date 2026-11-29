@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+# theme — switch Modus Operandi (light) / Modus Vivendi (dark) across
+# kitty, foot, eza, delta and nvim. yazi follows the terminal by itself.
+#
+#   theme light|dark   force a theme, sticky (mode=manual)
+#   theme toggle       flip current theme, sticky (mode=manual)
+#   theme auto         go back to following gammastep's day/night period
+#   theme tick         re-evaluate, but only while mode=auto
+#                      (used by the gammastep hook and the systemd timer)
+#   theme sync         re-apply the recorded state and recreate every pointer
+#                      (run at login, or after a fresh clone)
+#   theme status       show current/mode/period
+#
+# Options: --notify (notify-send), --quiet.
+#
+# Runtime state lives in $XDG_STATE_HOME/theme (current, mode), never in the
+# repo, so toggling does not dirty ~/dots. The "current-theme.*" pointers that
+# the apps consume are runtime state too and are gitignored.
+
+set -uo pipefail
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
+CUR="$STATE_DIR/current"
+MODE="$STATE_DIR/mode"
+GAMMASTEP_CONF="$CONFIG/gammastep/config.ini"
+
+KITTY_PTR="$CONFIG/kitty/colorscheme/current-theme.conf"
+FOOT_PTR="$CONFIG/foot/colorscheme/current-theme.ini"
+EZA_PTR="$CONFIG/eza/theme.yml"
+DELTA_PTR="$CONFIG/delta/theme.gitconfig"
+
+want_notify=0
+quiet=0
+
+say() { [ "$quiet" -eq 1 ] || printf '%s\n' "$*"; }
+
+notify_user() {
+  [ "$want_notify" -eq 1 ] || return 0
+  command -v notify-send >/dev/null 2>&1 || return 0
+  notify-send -a theme -t 1500 "Theme: $*" >/dev/null 2>&1 || true
+}
+
+# Which side of the day gammastep thinks it is right now, read from its own
+# config (elevation-high/low, dawn-time/dusk-time, [manual] lat/lon).
+period_now() {
+  python3 - "$GAMMASTEP_CONF" <<'PY'
+import configparser, datetime, math, sys
+
+cfg = configparser.ConfigParser()
+try:
+    cfg.read(sys.argv[1])
+except configparser.Error:
+    pass
+
+def get(section, key, default=None):
+    try:
+        return cfg.get(section, key)
+    except (configparser.Error, KeyError):
+        return default
+
+def window(value):
+    """'6:00-7:45' or '6:00' -> (start_min, end_min)"""
+    if not value:
+        return None
+    parts = [p.strip() for p in value.split("-")]
+    def mins(p):
+        h, m = (p.split(":") + ["0"])[:2]
+        return int(h) * 60 + int(m)
+    return mins(parts[0]), mins(parts[-1])
+
+now = datetime.datetime.now()
+dawn = window(get("general", "dawn-time"))
+dusk = window(get("general", "dusk-time"))
+
+if dawn and dusk:
+    # custom windows win, exactly like gammastep does
+    mid = lambda w: (w[0] + w[1]) / 2
+    cur = now.hour * 60 + now.minute
+    print("light" if mid(dawn) <= cur < mid(dusk) else "dark")
+    raise SystemExit
+
+try:
+    lat = float(get("manual", "lat", 0.0))
+    lon = float(get("manual", "lon", 0.0))
+    high = float(get("general", "elevation-high", 3.0))
+    low = float(get("general", "elevation-low", -6.0))
+except ValueError:
+    lat, lon, high, low = 0.0, 0.0, 3.0, -6.0
+
+utc = datetime.datetime.now(datetime.timezone.utc)
+n = utc.timetuple().tm_yday
+h = utc.hour + utc.minute / 60 + utc.second / 3600
+g = 2 * math.pi / 365 * (n - 1 + (h - 12) / 24)
+
+# NOAA solar position (enough for day/night)
+eqtime = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
+                   - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g)
+        - 0.006758 * math.cos(2 * g) + 0.000907 * math.sin(2 * g)
+        - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+tst = h * 60 + eqtime + 4 * lon
+ha = math.radians(tst / 4 - 180)
+cosz = (math.sin(math.radians(lat)) * math.sin(decl)
+        + math.cos(math.radians(lat)) * math.cos(decl) * math.cos(ha))
+elev = 90 - math.degrees(math.acos(max(-1.0, min(1.0, cosz))))
+
+if elev > high:
+    print("light")
+elif elev < low:
+    print("dark")
+else:
+    # during gammastep's dawn/dusk transition flip at the horizon
+    print("light" if elev > -0.833 else "dark")
+PY
+}
+
+apply() {
+  local state="$1"
+  local kitty_src eza_src delta_src foot_state
+
+  if [ "$state" = light ]; then
+    foot_state=light
+    kitty_src="$CONFIG/kitty/colorscheme/modus_operandi.conf"
+    eza_src="$CONFIG/eza/modus_operandi.yml"
+    delta_src="$CONFIG/delta/modus-light.gitconfig"
+  else
+    foot_state=dark
+    kitty_src="$CONFIG/kitty/colorscheme/modus_vivendi.conf"
+    eza_src="$CONFIG/eza/modus_vivendi.yml"
+    delta_src="$CONFIG/delta/modus-dark.gitconfig"
+  fi
+
+  ln -sfn "$kitty_src" "$KITTY_PTR"
+  ln -sfn "$eza_src" "$EZA_PTR"
+  ln -sfn "$delta_src" "$DELTA_PTR"
+
+  # foot carries both palettes in colorscheme/modus.ini and switches on
+  # SIGUSR1/SIGUSR2; this pointer only picks the start side for new instances.
+  rm -f "$FOOT_PTR"
+  printf '[main]\ninitial-color-theme=%s\n' "$foot_state" > "$FOOT_PTR"
+
+  printf '%s\n' "$state" > "$CUR"
+
+  pkill -USR1 -x kitty 2>/dev/null
+  if [ "$state" = light ]; then
+    pkill -USR2 -x foot 2>/dev/null
+  else
+    pkill -USR1 -x foot 2>/dev/null
+  fi
+  pkill -USR1 -x nvim 2>/dev/null
+  return 0
+}
+
+cmd=${1:-status}
+shift || true
+
+for arg in "$@"; do
+  case $arg in
+    --notify) want_notify=1 ;;
+    --quiet) quiet=1 ;;
+    *) printf 'theme: unknown option %s\n' "$arg" >&2; exit 2 ;;
+  esac
+done
+
+mkdir -p "$STATE_DIR"
+[ -f "$MODE" ] || printf 'auto\n' > "$MODE"
+mode=$(cat "$MODE" 2>/dev/null || printf 'auto')
+cur=$(cat "$CUR" 2>/dev/null || printf '')
+
+case $cmd in
+  light|dark)
+    printf '%s\n' manual > "$MODE"
+    apply "$cmd"
+    say "theme: $cmd (manual)"
+    notify_user "$cmd"
+    ;;
+  toggle)
+    if [ "$cur" = light ]; then new=dark; else new=light; fi
+    printf '%s\n' manual > "$MODE"
+    apply "$new"
+    say "theme: $new (manual)"
+    notify_user "$new"
+    ;;
+  auto)
+    printf '%s\n' auto > "$MODE"
+    new=$(period_now) || new=dark
+    apply "$new"
+    say "theme: $new (auto)"
+    notify_user "$new (auto)"
+    ;;
+  tick)
+    if [ "$mode" = manual ]; then
+      say "theme: manual, ignoring auto tick"
+      exit 0
+    fi
+    new=$(period_now) || exit 0
+    [ "$new" = "$cur" ] && exit 0
+    apply "$new"
+    say "theme: $new (auto)"
+    notify_user "$new (auto)"
+    ;;
+  sync)
+    new=${cur:-}
+    [ -n "$new" ] || new=$(period_now)
+    apply "$new"
+    say "theme: $new (synced)"
+    ;;
+  status)
+    printf 'current : %s\nmode    : %s\nperiod  : %s\nstate   : %s\n' \
+      "${cur:-unset}" "$mode" "$(period_now)" "$STATE_DIR"
+    ;;
+  *)
+    printf 'usage: theme <light|dark|toggle|auto|tick|sync|status> [--notify] [--quiet]\n' >&2
+    exit 2
+    ;;
+esac
