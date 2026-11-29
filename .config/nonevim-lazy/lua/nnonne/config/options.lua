@@ -113,7 +113,10 @@ opt.wildmode = "longest:full,full" -- Command-line completion mode
 opt.winminwidth = 5 -- Minimum window width
 opt.hlsearch = true
 opt.incsearch = true
-opt.background = "dark"
+-- light/dark follows the `theme` switcher (~/.config/theme); default dark
+local theme_state = vim.fn.expand("$HOME/.local/state/theme/current")
+local theme_lines = vim.fn.filereadable(theme_state) == 1 and vim.fn.readfile(theme_state) or {}
+opt.background = theme_lines[1] == "light" and "light" or "dark"
 opt.foldenable = true
 opt.foldcolumn = "0"
 vim.opt.guicursor = "n-v-c-sm:block,i-ci-ve:ver25,r-cr-o:hor20,a:blinkwait700-blinkon400-blinkoff400"
