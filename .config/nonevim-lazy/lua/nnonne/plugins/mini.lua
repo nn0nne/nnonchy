@@ -1,10 +1,13 @@
 return {
+
   'nvim-mini/mini.nvim',
   version = '*',
   config = function()
     require("mini.pairs").setup()
 
     require("mini.icons").setup({})
+
+    require("mini.sessions").setup({})
 
     require("mini.notify").setup({
       content = {
@@ -132,6 +135,11 @@ return {
     require("mini.starter").setup({
       autoopen = true,
       evaluate_single = false,
+      items = {
+        require("mini.starter").sections.sessions(5, true),
+        require("mini.starter").sections.recent_files(5, true, false),
+        require("mini.starter").sections.builtin_actions()
+      },
       -- header = [[⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣀⣤⣤⣤⣤⣄⣀⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
       --        ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⠶⣻⠝⠋⠠⠔⠛⠁⡀⠀⠈⢉⡙⠓⠶⣄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
       --        ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠞⢋⣴⡮⠓⠋⠀⠀⢄⠀⠀⠉⠢⣄⠀⠈⠁⠀⡀⠙⢶⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀

@@ -20,3 +20,26 @@ return {
     })
   end
 }
+
+-- return {
+--   "mikevskater/nvim-colorpicker",
+--   dependencies = { "mikevskater/nvim-float" },
+--   cmd = { "ColorPicker", "ColorPickerAtCursor", "ColorPickerMini" },
+--   keys = {
+--     { "<leader>cp", "<Plug>(colorpicker)",                  desc = "Color Picker" },
+--     { "<leader>cc", "<Plug>(colorpicker-at-cursor)",        desc = "Pick at Cursor" },
+--     { "<leader>cm", "<Plug>(colorpicker-mini)",             desc = "Mini Picker" },
+--     { "<leader>ch", "<Plug>(colorpicker-highlight-toggle)", desc = "Toggle Highlighting" },
+--   },
+--   opts = {
+--     alpha_enabled = true,
+--     presets = { "web", "tailwind" },
+--     highlight = {
+--       enable = true,
+--       filetypes = { "css", "scss", "html" },
+--     },
+--   },
+--   config = function()
+--     require("nvim-colorpicker").setup()
+--   end
+-- }
