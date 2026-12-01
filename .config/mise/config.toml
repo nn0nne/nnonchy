@@ -1,24 +1,22 @@
 [tools]
 "aqua:astral-sh/ruff" = "latest"
-"aqua:koalaman/shellcheck" = "latest"
 "aqua:sqls-server/sqls" = "latest"
-"aqua:tamasfe/taplo" = "latest"
-claude-code = "latest"
+claude-code = "2.1"
 lua-language-server = "latest"
 node = "lts"
+"npm:@caveman-ai/cli" = "latest"
 "npm:@prisma/language-server" = "latest"
 "npm:@tailwindcss/language-server" = "latest"
 "npm:@tobilu/qmd" = "latest"
-"npm:bash-language-server" = "latest"
 "npm:prettier" = "latest"
 "npm:pyright" = "latest"
 "npm:sql-formatter" = "latest"
 "npm:typescript" = "latest"
 "npm:vscode-langservers-extracted" = "latest"
-"npm:yaml-language-server" = "latest"
 opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
 pi = "latest"
 pnpm = "latest"
+rtk = "latest"
 uv = "latest"
 worktrunk = { version = "latest", workflow = "release.yaml" }
 
