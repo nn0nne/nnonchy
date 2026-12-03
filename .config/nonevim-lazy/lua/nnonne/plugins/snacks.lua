@@ -3,15 +3,30 @@ return {
   priority = 1000,
   lazy = false,
   keys = {
-    -- Toggle general floating terminal (<leader>tt)
+    -- Floating terminal in the current file's dir (<leader>tt)
     {
       "<leader>tt",
       function()
         Snacks.terminal.toggle(nil, {
+          cwd = require("nnonne.util.buf-dir").get(),
+          count = 2, -- separate id from the root terminal even when dirs match
           win = { position = "float" },
         })
       end,
-      desc = "Toggle floating terminal",
+      desc = "Toggle terminal (file dir)",
+      mode = { "n", "t" },
+    },
+    -- Floating terminal in the project root (<leader>tT)
+    {
+      "<leader>tT",
+      function()
+        Snacks.terminal.toggle(nil, {
+          cwd = vim.fn.getcwd(),
+          count = 1,
+          win = { position = "float" },
+        })
+      end,
+      desc = "Toggle terminal (project root)",
       mode = { "n", "t" },
     },
   },
