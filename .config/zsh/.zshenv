@@ -83,3 +83,6 @@ export PATH="$PATH":"$HOME/.pub-cache/bin"
 
 # For rust/cargo compilation
 export CARGO_BUILD_JOBS=4
+
+# VMM
+export LIBVIRT_DEFAULT_URI="qemu:///system"
