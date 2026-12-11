@@ -22,7 +22,11 @@ function _transient_precmd() {
     fi
   fi
 
-  # Render character module and cache the snapshot for the transient prompt
+  # Render directory & character modules via Starship
+  local cwd_str=$(starship module directory)
+  if [[ -z "$cwd_str" ]]; then
+    cwd_str="${PWD/#$HOME/~}"
+  fi
   local char_str=$(starship module character)
   
   # Date components. Truecolor for GUI terminals; 16-colour palette for the
@@ -46,7 +50,7 @@ function _transient_precmd() {
   local cat_str="${c_rose}(•˕ •マ.ᐟ${c_reset}"
 
   # Cache the complete styled string for the transient prompt
-  _CACHED_TRANSIENT_PROMPT=$'\n'"${day_str}${date_str}${time_str} ${cat_str}${duration_str}"$'\n'"${char_str}"
+  _CACHED_TRANSIENT_PROMPT=$'\n'"${day_str}${date_str}${time_str} ${cat_str} ${cwd_str}${duration_str}"$'\n'"${char_str}"
 }
 
 # Register Zsh hooks
