@@ -155,3 +155,4 @@ vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()" -- Use treesitter for foldi
 
 vim.opt.wildmode = "longest:full,full"
 vim.opt.wildignore:append({ "*.o", "*.obj", "*.pyc", "*.class", "*.jar" })
+vim.opt.messagesopt:append({ "timeout:5000", "maxheight:50" })
