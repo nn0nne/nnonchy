@@ -13,7 +13,7 @@ node = "lts"
 "npm:sql-formatter" = "latest"
 "npm:typescript" = "latest"
 "npm:vscode-langservers-extracted" = "latest"
-opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
+opencode = { version = "latest"}
 pi = "latest"
 pnpm = "latest"
 rtk = "latest"
