@@ -1,7 +1,20 @@
 return {
   "saghen/blink.cmp",
   version = "1.*",
-  dependencies = { "rafamadriz/friendly-snippets" },
+  dependencies = { "rafamadriz/friendly-snippets",
+    {
+      "folke/lazydev.nvim",
+      ft = "lua", -- only load on lua files
+      opts = {
+        library = {
+          -- See the configuration section for more details
+          -- Load luvit types when the `vim.uv` word is found
+          { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+        },
+      },
+    }
+
+  },
   config = function()
     require("blink.cmp").setup({
       keymap = {
@@ -84,7 +97,7 @@ return {
       },
       snippets = { preset = "default" },
       sources = {
-        default = { "lsp", "path", "snippets" },
+        default = { "lazydev", "lsp", "path", "snippets" },
         per_filetype = {
           opencode_ask = { 'lsp', 'buffer' },
         },
@@ -92,6 +105,11 @@ return {
           lsp = {
             fallbacks = {},
           },
+          lazydev = {
+            name = "LazyDev",
+            module = "lazydev.integrations.blink",
+            score_offset = 100
+          }
           -- snippets = {
           --   name = "Snippets",
           --   module = "blink.cmp.sources.snippets",

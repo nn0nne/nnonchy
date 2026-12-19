@@ -5,9 +5,9 @@
 
 [mgr]
 ratio = [1, 5, 5]
-sort_by = "mtime"
+sort_by = "natural" #was mtime
 sort_sensitive = false
-sort_reverse = true
+sort_reverse = false
 sort_dir_first = true
 sort_translit = false
 sort_fallback = "natural"
@@ -209,13 +209,6 @@ prepend_previewers = [
   { url = "*.env*", run = "noop" },
   { url = "*.pem", run = "noop" },
   { url = "*.key", run = "noop" },
-
-  # Office Documents
-  { mime = "application/openxmlformats-officedocument.*", run = "office" },
-  { mime = "application/oasis.opendocument.*", run = "office" },
-  { mime = "application/ms-*", run = "office" },
-  { mime = "application/msword", run = "office" },
-  { url = "*.docx", run = "office" },
 
 ]
 fetchers = [

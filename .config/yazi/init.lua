@@ -117,5 +117,3 @@ require("full-border"):setup({
 })
 
 require("confirm-quit"):setup()
-
-require("yazi-lsp-info"):setup()

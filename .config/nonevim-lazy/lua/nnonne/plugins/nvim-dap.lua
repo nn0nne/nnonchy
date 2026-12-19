@@ -43,6 +43,11 @@ return {
       dapui.close({})
     end
 
+    -- dap.defaults.fallback.external_terminal = {
+    --   command = "foot",
+    --   args = { "--hold" },
+    -- }
+
     local map = function(lhs, action, desc)
       vim.keymap.set("n", lhs, function()
         require("dap")[action]()

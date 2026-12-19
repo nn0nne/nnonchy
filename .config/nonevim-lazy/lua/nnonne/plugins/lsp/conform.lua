@@ -32,6 +32,7 @@ return {
       python = { "ruff_format" },
       dart = { "dart_format" },
       groovy = { "npm-groovy-lint" },
+      xml = { "csharpier" },
     },
     -- Set default options
     default_format_opts = {

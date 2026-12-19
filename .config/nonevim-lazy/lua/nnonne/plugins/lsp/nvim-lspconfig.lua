@@ -202,6 +202,7 @@ return {
         filetypes = { "groovy", "gradle" },
         enabled = vim.fn.executable("gradle-language-server") == 1,
       },
+      lemminx = {},
     },
   },
   config = function(_, opts)

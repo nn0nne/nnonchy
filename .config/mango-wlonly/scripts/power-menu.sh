@@ -21,11 +21,11 @@ Logout)
 Sleep)
   sync
   systemctl suspend
-  swaylock --clock --indicator
+  swaylock --clock --indicator -C ~/.config/swaylock/flavour.conf
   ;;
 Lock)
   sync
-  swaylock --clock --indicator
+  swaylock --clock --indicator -C ~/.config/swaylock/flavour.conf
   ;;
 Reboot)
   sync

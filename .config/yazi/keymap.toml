@@ -149,7 +149,7 @@ keymap = [
 	{ on = [ "g", "t" ],       run = "plugin trash",     desc = "Go to trash bin" },
 	{ on = [ "g", "<Space>" ], run = "cd --interactive", desc = "Jump interactively" },
 	{ on = [ "g", "f" ],       run = "follow",           desc = "Follow hovered symlink" },
-  { on = [ "g", "F", ], run = "cd ~/dots/.config/", desc = "Go ~/dots/.config/" },
+  { on = [ "g", "F", ], run = "cd ~/dotfiles/.config/", desc = "Go ~/dots/.config/" },
   { on = [ "g", "C", ], run = "cd ~/Projects", desc = "Go ~/Projects" },
 
 	# Tabs

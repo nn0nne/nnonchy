@@ -80,5 +80,41 @@ end, {
   desc = "Toggle line wrap",
 })
 
-vim.keymap.set("n", "<leader>mds", "<cmd>MdKite start<cr>", { desc = "Start MdKite" })
-vim.keymap.set("n", "<leader>mdr", "<cmd>MdKite refresh<cr>", { desc = "Refresh MdKite" })
+-- Fungsi pintar yang mendeteksi Normal Mode vs Visual Mode
+local function get_line_info()
+  local mode = vim.fn.mode()
+  if mode == "v" or mode == "V" or mode == "\22" then
+    local l1 = vim.fn.line("v")
+    local l2 = vim.fn.line(".")
+    if l1 > l2 then
+      l1, l2 = l2, l1
+    end
+    return l1 == l2 and tostring(l1) or (l1 .. "-" .. l2)
+  end
+
+  return tostring(vim.fn.line("."))
+end
+
+-- Helper untuk keluar dari Visual Mode otomatis setelah menyalin
+local function exit_visual()
+  local mode = vim.fn.mode()
+  if mode == "v" or mode == "V" or mode == "\22" then
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "n", false)
+  end
+end
+
+-- 1. Copy line number saja (Normal: "42" | Visual: "10-25")
+vim.keymap.set({ "n", "v" }, "<leader>nl", function()
+  local lines = get_line_info()
+  vim.fn.setreg("+", lines)
+  exit_visual()
+  vim.notify("Copied line: " .. lines)
+end, { desc = "Copy line number or range" })
+
+-- 2. Copy path dari home (~) + line number (Contoh: "~/projects/app/src/main.lua:10-25")
+vim.keymap.set({ "n", "v" }, "<leader>nr", function()
+  local ref = vim.fn.expand("%:p:/home/$USER") .. ":" .. get_line_info()
+  vim.fn.setreg("+", ref)
+  exit_visual()
+  vim.notify("Copied reference: " .. ref)
+end, { desc = "Copy home-relative file path and line range" })
